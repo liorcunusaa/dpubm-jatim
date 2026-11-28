@@ -242,8 +242,8 @@
           <div><dt class="text-[11px] text-slate-400">Keterangan</dt><dd id="c-ket" class="text-slate-700 leading-relaxed break-words"></dd></div>
         </dl>
         <div class="flex gap-3">
-          <button onclick="go(3)" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-sm">Foto Ulang</button>
-          <button onclick="submitReport()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 rounded-xl shadow transition"><i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan</button>
+          <button id="btn-retake-4" onclick="go(3)" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm transition">Foto Ulang</button>
+          <button id="btn-submit-report" onclick="submitReport()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm py-3 rounded-xl shadow transition"><i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan</button>
         </div>
       </div>
 
@@ -332,6 +332,23 @@
     </div>
     <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
       <div id="ai-scan-progress" class="bg-blue-600 h-full w-1/3 transition-all duration-300"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LOADING: KIRIM LAPORAN -->
+<div id="submit-loading-modal" class="hidden fixed inset-0 z-[2500] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-xs w-full text-center space-y-3.5 shadow-2xl border border-slate-200">
+    <div class="relative w-16 h-16 mx-auto flex items-center justify-center">
+      <div class="w-14 h-14 rounded-full border-4 border-emerald-600 border-t-transparent animate-spin"></div>
+      <i class="fa-solid fa-paper-plane text-emerald-600 text-lg absolute"></i>
+    </div>
+    <div>
+      <h3 id="submit-loading-title" class="font-extrabold text-sm text-slate-900">Mengirim Laporan...</h3>
+      <p id="submit-loading-desc" class="text-xs text-slate-500 mt-1">Mohon tunggu, sedang menyimpan foto dan data laporan ke server.</p>
+    </div>
+    <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+      <div id="submit-loading-progress" class="bg-emerald-600 h-full w-1/3 transition-all duration-500"></div>
     </div>
   </div>
 </div>

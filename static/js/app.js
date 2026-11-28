@@ -58,7 +58,8 @@ const S = {
   stream: null,
   rating: 0,
   rev: 0,
-  ml: null
+  ml: null,
+  submitting: false
 };
 
 let map, marker, circle;
@@ -638,7 +639,38 @@ function uploadPhoto(input) {
 // PENGIRIMAN DATA LAPORAN
 // ============================================================================
 
+function setSubmitLoading(active, stage) {
+  S.submitting = active;
+  const btnSubmit = $('btn-submit-report');
+  const btnRetake = $('btn-retake-4');
+  const modal = $('submit-loading-modal');
+  const title = $('submit-loading-title');
+  const desc = $('submit-loading-desc');
+  const bar = $('submit-loading-progress');
+
+  if (btnSubmit) {
+    btnSubmit.disabled = active;
+    btnSubmit.innerHTML = active
+      ? '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...'
+      : '<i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan';
+  }
+  if (btnRetake) btnRetake.disabled = active;
+
+  if (modal) {
+    modal.classList.toggle('hidden', !active);
+    if (active && stage) {
+      if (title) title.innerText = stage.title || 'Mengirim Laporan...';
+      if (desc) desc.innerText = stage.desc || 'Mohon tunggu, sedang menyimpan foto dan data laporan ke server.';
+      if (bar) bar.style.width = stage.width || '45%';
+    } else if (!active && bar) {
+      bar.style.width = '33%';
+    }
+  }
+}
+
 function submitReport() {
+  if (S.submitting) return;
+
   const namaVal = $('f-nama') ? $('f-nama').value.trim() : '';
   const lokasiVal = $('f-lokasi') ? $('f-lokasi').value.trim() : '';
   const ketVal = $('f-ket') ? $('f-ket').value.trim() : '';
@@ -668,6 +700,22 @@ function submitReport() {
     ml: S.ml || { status: 'done', verified: false, overall_severity: 'Sedang', detections: [] }
   };
 
+  setSubmitLoading(true, {
+    title: 'Mengirim Laporan...',
+    desc: 'Mengunggah foto dan data pengaduan ke server.',
+    width: '45%'
+  });
+
+  const stageTimer = setTimeout(() => {
+    if (S.submitting) {
+      setSubmitLoading(true, {
+        title: 'Menyimpan ke Database...',
+        desc: 'Sedang menerbitkan nomor tiket laporan Anda.',
+        width: '80%'
+      });
+    }
+  }, 1200);
+
   fetch('/api/tickets', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -686,10 +734,19 @@ function submitReport() {
     S.number = finalNumber;
     ticketCache.unshift(payload);
     if ($('ok-number')) $('ok-number').innerText = finalNumber;
+    setSubmitLoading(true, {
+      title: 'Laporan Terkirim!',
+      desc: 'Menyiapkan nomor tiket Anda...',
+      width: '100%'
+    });
     go(5);
   })
   .catch(err => {
     toast('⚠️ ' + err.message);
+  })
+  .finally(() => {
+    clearTimeout(stageTimer);
+    setSubmitLoading(false);
   });
 }
 
