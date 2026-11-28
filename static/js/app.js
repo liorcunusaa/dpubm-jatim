@@ -776,18 +776,23 @@ function lookup(e) {
     resultContainer.innerHTML = '<div class="p-4 text-center text-xs text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mencari status tiket...</div>';
   }
 
-  fetch('/api/tickets/' + encodeURIComponent(q))
+  fetch('/api/ticket-lookup?number=' + encodeURIComponent(q))
     .then(async r => {
-      if (!r.ok) throw new Error('Nomor tiket tidak ditemukan.');
+      if (!r.ok) {
+        const msg = r.status === 404
+          ? 'Nomor laporan tidak ditemukan. Pastikan nomor tiket yang Anda masukkan sudah sesuai.'
+          : 'Terjadi gangguan pada server saat mencari tiket. Silakan coba lagi.';
+        throw new Error(msg);
+      }
       return r.json();
     })
     .then(showTicket)
-    .catch(() => {
+    .catch(err => {
       if (resultContainer) {
         resultContainer.innerHTML = `
           <div class="bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-3 flex items-center gap-2">
             <i class="fa-solid fa-circle-xmark text-sm shrink-0"></i>
-            <span>Nomor laporan tidak ditemukan. Pastikan nomor tiket yang Anda masukkan sudah sesuai.</span>
+            <span>${esc(err && err.message ? err.message : 'Nomor laporan tidak ditemukan. Pastikan nomor tiket yang Anda masukkan sudah sesuai.')}</span>
           </div>
         `;
       }

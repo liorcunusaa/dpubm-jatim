@@ -418,26 +418,46 @@ def create_ticket():
     return jsonify({'ok': True, 'number': ticket_number}), 201
 
 
-@app.get('/api/tickets/<number>')
-def ticket_lookup(number):
+def _lookup_ticket_response(raw_number):
+    q = (raw_number or '').strip().upper()
+    if not q:
+        return jsonify({'error': 'Nomor tiket wajib diisi'}), 400
+
+    candidates = (q, q[1:]) if q.startswith('#') else (f'#{q}', q)
+
     conn = get_db()
     with conn.cursor() as cursor:
-        cursor.execute('SELECT * FROM tickets WHERE number = %s', (number,))
+        cursor.execute(
+            'SELECT * FROM tickets WHERE number = %s OR number = %s LIMIT 1',
+            candidates
+        )
         ticket = cursor.fetchone()
         if not ticket:
             conn.close()
             return jsonify({'error': 'Tiket tidak ditemukan'}), 404
 
-        cursor.execute('SELECT * FROM evidences WHERE ticket_number = %s', (number,))
+        cursor.execute('SELECT * FROM evidences WHERE ticket_number = %s', (ticket['number'],))
         ev_rows = cursor.fetchall()
     conn.close()
 
     t = dict(ticket)
+    t['lat'] = float(t['lat']) if t.get('lat') is not None else None
+    t['lng'] = float(t['lng']) if t.get('lng') is not None else None
     t['createdAt'] = t.get('created_at')
     t['evidence'] = {}
     for ev in ev_rows:
         t['evidence'][ev['phase']] = {'img': ev['img_url'], 'at': ev['taken_at'], 'by': ev['by_officer'], 'gps': ev['gps']}
     return jsonify(t)
+
+
+@app.get('/api/ticket-lookup')
+def ticket_lookup_query():
+    return _lookup_ticket_response(request.args.get('number', ''))
+
+
+@app.get('/api/tickets/<number>')
+def ticket_lookup(number):
+    return _lookup_ticket_response(number)
 
 
 @app.post('/api/feedback')
