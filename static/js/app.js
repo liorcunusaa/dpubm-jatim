@@ -645,67 +645,31 @@ function setSubmitLoading(active, stage) {
   const btnRetake = $('btn-retake-4');
   const modal = $('submit-loading-modal');
   const title = $('submit-loading-title');
-  const desc = $('submit-loading-desc');
   const bar = $('submit-loading-progress');
-  const pct = $('submit-loading-pct');
   const icon = $('submit-loading-icon');
 
   if (btnSubmit) {
     btnSubmit.disabled = active;
     btnSubmit.innerHTML = active
-      ? '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...'
+      ? '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Sedang Proses...'
       : '<i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan';
   }
   if (btnRetake) btnRetake.disabled = active;
 
-  const setStep = (idx, state) => {
-    const row = $('sub-step-' + idx);
-    if (!row) return;
-    const badge = row.querySelector('span');
-    if (state === 'done') {
-      row.className = 'flex items-center gap-2.5 text-emerald-700 font-semibold transition-all';
-      if (badge) {
-        badge.className = 'w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 text-[10px]';
-        badge.innerHTML = '<i class="fa-solid fa-check"></i>';
-      }
-    } else if (state === 'active') {
-      row.className = 'flex items-center gap-2.5 text-slate-800 font-semibold transition-all';
-      if (badge) {
-        badge.className = 'w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 text-[10px]';
-        badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-      }
-    } else {
-      row.className = 'flex items-center gap-2.5 text-slate-400 transition-all';
-      if (badge) {
-        badge.className = 'w-5 h-5 rounded-full bg-slate-200/80 text-slate-400 flex items-center justify-center shrink-0 text-[10px]';
-        badge.innerHTML = '<i class="fa-regular fa-circle"></i>';
-      }
-    }
-  };
-
   if (modal) {
     modal.classList.toggle('hidden', !active);
     if (active && stage) {
-      const stepNum = stage.step || 1;
-      if (title) title.innerText = stage.title || 'Mengirim Laporan...';
-      if (desc) desc.innerText = stage.desc || 'Mohon tunggu, sedang memproses pengaduan Anda.';
+      if (title) title.innerText = stage.title || 'Sedang Proses...';
       if (bar) bar.style.width = stage.width || '40%';
-      if (pct) pct.innerText = stage.width || '40%';
       if (icon) {
-        icon.className = stepNum >= 4
+        icon.className = stage.done
           ? 'fa-solid fa-circle-check text-lg'
           : 'fa-solid fa-paper-plane text-lg';
       }
-      setStep(1, stepNum > 1 ? 'done' : 'active');
-      setStep(2, stepNum > 2 ? 'done' : (stepNum === 2 ? 'active' : 'pending'));
-      setStep(3, stepNum > 3 ? 'done' : (stepNum === 3 ? 'active' : 'pending'));
     } else if (!active) {
+      if (title) title.innerText = 'Sedang Proses...';
       if (bar) bar.style.width = '40%';
-      if (pct) pct.innerText = '40%';
       if (icon) icon.className = 'fa-solid fa-paper-plane text-lg';
-      setStep(1, 'active');
-      setStep(2, 'pending');
-      setStep(3, 'pending');
     }
   }
 }
@@ -742,34 +706,13 @@ function submitReport() {
     ml: S.ml || { status: 'done', verified: false, overall_severity: 'Sedang', detections: [] }
   };
 
-  setSubmitLoading(true, {
-    step: 1,
-    title: 'Mengirim Laporan...',
-    desc: 'Mengunggah foto kerusakan dan titik koordinat.',
-    width: '40%'
-  });
+  setSubmitLoading(true, { title: 'Sedang Proses...', width: '40%' });
 
-  const stageTimer1 = setTimeout(() => {
+  const stageTimer = setTimeout(() => {
     if (S.submitting) {
-      setSubmitLoading(true, {
-        step: 2,
-        title: 'Menyimpan ke Database...',
-        desc: 'Sedang mengamankan data laporan Anda.',
-        width: '72%'
-      });
+      setSubmitLoading(true, { title: 'Sedang Proses...', width: '80%' });
     }
-  }, 900);
-
-  const stageTimer2 = setTimeout(() => {
-    if (S.submitting) {
-      setSubmitLoading(true, {
-        step: 3,
-        title: 'Menerbitkan Nomor Tiket...',
-        desc: 'Hampir selesai, menyiapkan ringkasan tiket.',
-        width: '90%'
-      });
-    }
-  }, 2200);
+  }, 1000);
 
   fetch('/api/tickets', {
     method: 'POST',
@@ -789,21 +732,15 @@ function submitReport() {
     S.number = finalNumber;
     ticketCache.unshift(payload);
     if ($('ok-number')) $('ok-number').innerText = finalNumber;
-    setSubmitLoading(true, {
-      step: 4,
-      title: 'Laporan Terkirim!',
-      desc: 'Nomor laporan Anda berhasil diterbitkan.',
-      width: '100%'
-    });
-    await new Promise(r => setTimeout(r, 450));
+    setSubmitLoading(true, { title: 'Selesai!', width: '100%', done: true });
+    await new Promise(r => setTimeout(r, 400));
     go(5);
   })
   .catch(err => {
     toast('⚠️ ' + err.message);
   })
   .finally(() => {
-    clearTimeout(stageTimer1);
-    clearTimeout(stageTimer2);
+    clearTimeout(stageTimer);
     setSubmitLoading(false);
   });
 }
