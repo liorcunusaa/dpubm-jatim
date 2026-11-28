@@ -336,19 +336,58 @@
   </div>
 </div>
 
-<!-- MODAL LOADING: KIRIM LAPORAN -->
-<div id="submit-loading-modal" class="hidden fixed inset-0 z-[2500] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-xs w-full text-center space-y-3.5 shadow-2xl border border-slate-200">
-    <div class="relative w-16 h-16 mx-auto flex items-center justify-center">
-      <div class="w-14 h-14 rounded-full border-4 border-emerald-600 border-t-transparent animate-spin"></div>
-      <i class="fa-solid fa-paper-plane text-emerald-600 text-lg absolute"></i>
-    </div>
-    <div>
-      <h3 id="submit-loading-title" class="font-extrabold text-sm text-slate-900">Mengirim Laporan...</h3>
-      <p id="submit-loading-desc" class="text-xs text-slate-500 mt-1">Mohon tunggu, sedang menyimpan foto dan data laporan ke server.</p>
-    </div>
-    <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-      <div id="submit-loading-progress" class="bg-emerald-600 h-full w-1/3 transition-all duration-500"></div>
+<!-- MODAL LOADING: KIRIM LAPORAN (AESTETIK) -->
+<div id="submit-loading-modal" class="hidden fixed inset-0 z-[2500] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+  <div class="relative bg-white rounded-[28px] max-w-sm w-full shadow-2xl border border-slate-200/80 overflow-hidden">
+    <div class="h-1.5 w-full bg-gradient-to-r from-blue-600 via-emerald-500 to-teal-400"></div>
+    <div class="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-emerald-400/15 blur-2xl"></div>
+    <div class="pointer-events-none absolute -bottom-12 -left-12 w-36 h-36 rounded-full bg-blue-400/15 blur-2xl"></div>
+
+    <div class="relative p-6 sm:p-7 space-y-5 text-center">
+      <!-- Dual-Ring Orbital Icon -->
+      <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+        <span class="absolute inset-1 rounded-full bg-emerald-400/20 animate-ping"></span>
+        <span class="absolute inset-0 rounded-full border-[3px] border-emerald-100 border-t-emerald-500 border-r-teal-400 animate-spin"></span>
+        <span class="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30">
+          <i id="submit-loading-icon" class="fa-solid fa-paper-plane text-lg"></i>
+        </span>
+      </div>
+
+      <!-- Title & Subtitle -->
+      <div class="space-y-1">
+        <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Proses Pengiriman
+        </span>
+        <h3 id="submit-loading-title" class="font-extrabold text-base text-slate-900 pt-1">Mengirim Laporan...</h3>
+        <p id="submit-loading-desc" class="text-xs text-slate-500 leading-relaxed">Mohon tunggu, sedang memproses pengaduan Anda.</p>
+      </div>
+
+      <!-- Mini Checklist Tahapan -->
+      <div class="bg-slate-50/90 border border-slate-200/70 rounded-2xl p-3 space-y-2 text-left text-[11.5px]">
+        <div id="sub-step-1" class="flex items-center gap-2.5 text-slate-800 font-semibold transition-all">
+          <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-spinner fa-spin"></i></span>
+          <span>Mengunggah foto &amp; koordinat</span>
+        </div>
+        <div id="sub-step-2" class="flex items-center gap-2.5 text-slate-400 transition-all">
+          <span class="w-5 h-5 rounded-full bg-slate-200/80 text-slate-400 flex items-center justify-center shrink-0 text-[10px]"><i class="fa-regular fa-circle"></i></span>
+          <span>Menyimpan tiket ke database</span>
+        </div>
+        <div id="sub-step-3" class="flex items-center gap-2.5 text-slate-400 transition-all">
+          <span class="w-5 h-5 rounded-full bg-slate-200/80 text-slate-400 flex items-center justify-center shrink-0 text-[10px]"><i class="fa-regular fa-circle"></i></span>
+          <span>Menerbitkan nomor laporan</span>
+        </div>
+      </div>
+
+      <!-- Gradient Progress Bar -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center text-[10.5px] font-bold text-slate-400">
+          <span>Status</span>
+          <span id="submit-loading-pct" class="font-mono text-emerald-600">40%</span>
+        </div>
+        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden p-0.5">
+          <div id="submit-loading-progress" class="bg-gradient-to-r from-blue-600 via-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500" style="width:40%"></div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

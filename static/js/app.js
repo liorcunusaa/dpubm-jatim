@@ -647,6 +647,8 @@ function setSubmitLoading(active, stage) {
   const title = $('submit-loading-title');
   const desc = $('submit-loading-desc');
   const bar = $('submit-loading-progress');
+  const pct = $('submit-loading-pct');
+  const icon = $('submit-loading-icon');
 
   if (btnSubmit) {
     btnSubmit.disabled = active;
@@ -656,14 +658,54 @@ function setSubmitLoading(active, stage) {
   }
   if (btnRetake) btnRetake.disabled = active;
 
+  const setStep = (idx, state) => {
+    const row = $('sub-step-' + idx);
+    if (!row) return;
+    const badge = row.querySelector('span');
+    if (state === 'done') {
+      row.className = 'flex items-center gap-2.5 text-emerald-700 font-semibold transition-all';
+      if (badge) {
+        badge.className = 'w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 text-[10px]';
+        badge.innerHTML = '<i class="fa-solid fa-check"></i>';
+      }
+    } else if (state === 'active') {
+      row.className = 'flex items-center gap-2.5 text-slate-800 font-semibold transition-all';
+      if (badge) {
+        badge.className = 'w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 text-[10px]';
+        badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+      }
+    } else {
+      row.className = 'flex items-center gap-2.5 text-slate-400 transition-all';
+      if (badge) {
+        badge.className = 'w-5 h-5 rounded-full bg-slate-200/80 text-slate-400 flex items-center justify-center shrink-0 text-[10px]';
+        badge.innerHTML = '<i class="fa-regular fa-circle"></i>';
+      }
+    }
+  };
+
   if (modal) {
     modal.classList.toggle('hidden', !active);
     if (active && stage) {
+      const stepNum = stage.step || 1;
       if (title) title.innerText = stage.title || 'Mengirim Laporan...';
-      if (desc) desc.innerText = stage.desc || 'Mohon tunggu, sedang menyimpan foto dan data laporan ke server.';
-      if (bar) bar.style.width = stage.width || '45%';
-    } else if (!active && bar) {
-      bar.style.width = '33%';
+      if (desc) desc.innerText = stage.desc || 'Mohon tunggu, sedang memproses pengaduan Anda.';
+      if (bar) bar.style.width = stage.width || '40%';
+      if (pct) pct.innerText = stage.width || '40%';
+      if (icon) {
+        icon.className = stepNum >= 4
+          ? 'fa-solid fa-circle-check text-lg'
+          : 'fa-solid fa-paper-plane text-lg';
+      }
+      setStep(1, stepNum > 1 ? 'done' : 'active');
+      setStep(2, stepNum > 2 ? 'done' : (stepNum === 2 ? 'active' : 'pending'));
+      setStep(3, stepNum > 3 ? 'done' : (stepNum === 3 ? 'active' : 'pending'));
+    } else if (!active) {
+      if (bar) bar.style.width = '40%';
+      if (pct) pct.innerText = '40%';
+      if (icon) icon.className = 'fa-solid fa-paper-plane text-lg';
+      setStep(1, 'active');
+      setStep(2, 'pending');
+      setStep(3, 'pending');
     }
   }
 }
@@ -701,20 +743,33 @@ function submitReport() {
   };
 
   setSubmitLoading(true, {
+    step: 1,
     title: 'Mengirim Laporan...',
-    desc: 'Mengunggah foto dan data pengaduan ke server.',
-    width: '45%'
+    desc: 'Mengunggah foto kerusakan dan titik koordinat.',
+    width: '40%'
   });
 
-  const stageTimer = setTimeout(() => {
+  const stageTimer1 = setTimeout(() => {
     if (S.submitting) {
       setSubmitLoading(true, {
+        step: 2,
         title: 'Menyimpan ke Database...',
-        desc: 'Sedang menerbitkan nomor tiket laporan Anda.',
-        width: '80%'
+        desc: 'Sedang mengamankan data laporan Anda.',
+        width: '72%'
       });
     }
-  }, 1200);
+  }, 900);
+
+  const stageTimer2 = setTimeout(() => {
+    if (S.submitting) {
+      setSubmitLoading(true, {
+        step: 3,
+        title: 'Menerbitkan Nomor Tiket...',
+        desc: 'Hampir selesai, menyiapkan ringkasan tiket.',
+        width: '90%'
+      });
+    }
+  }, 2200);
 
   fetch('/api/tickets', {
     method: 'POST',
@@ -728,24 +783,27 @@ function submitReport() {
     }
     return r.json();
   })
-  .then(res => {
+  .then(async res => {
     const finalNumber = (res && res.number) ? res.number : payload.number;
     payload.number = finalNumber;
     S.number = finalNumber;
     ticketCache.unshift(payload);
     if ($('ok-number')) $('ok-number').innerText = finalNumber;
     setSubmitLoading(true, {
+      step: 4,
       title: 'Laporan Terkirim!',
-      desc: 'Menyiapkan nomor tiket Anda...',
+      desc: 'Nomor laporan Anda berhasil diterbitkan.',
       width: '100%'
     });
+    await new Promise(r => setTimeout(r, 450));
     go(5);
   })
   .catch(err => {
     toast('⚠️ ' + err.message);
   })
   .finally(() => {
-    clearTimeout(stageTimer);
+    clearTimeout(stageTimer1);
+    clearTimeout(stageTimer2);
     setSubmitLoading(false);
   });
 }
