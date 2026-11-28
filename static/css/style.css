@@ -1,0 +1,13 @@
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+img,video,canvas{max-width:100%}
+.nav-scroll{scrollbar-width:none}.nav-scroll::-webkit-scrollbar{display:none}
+@media (max-width:767px){html{scroll-padding-top:112px}}
+@media (max-width:380px){#stepper li span:first-child{width:22px;height:22px}}
+.pulse{width:18px;height:18px;border-radius:50%;border:3px solid #fff;animation:pl 1.6s infinite}
+.pulse.blue{background:#2563eb;--c:37,99,235}.pulse.red{background:#dc2626;--c:220,38,38}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(var(--c),.55)}100%{box-shadow:0 0 0 18px rgba(var(--c),0)}}
+#map{z-index:0}
+details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+details[open] .chev{transform:rotate(180deg)}
