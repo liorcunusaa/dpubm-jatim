@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   method VARCHAR(32) NULL,
   status VARCHAR(32) NOT NULL DEFAULT 'diterima',
   severity VARCHAR(32) DEFAULT 'Sedang',
+  manual_severity VARCHAR(32) NULL,
   photo VARCHAR(255) NULL,
   photo_source VARCHAR(32) DEFAULT 'kamera',
   ml_detections LONGTEXT NULL,

@@ -10,6 +10,30 @@ from functools import wraps
 from model.predictor import detector
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_dotenv_file():
+    """Muat variabel dari file .env lokal jika ada (tanpa menimpa env yang sudah diset)."""
+    env_path = os.path.join(BASE_DIR, '.env')
+    if not os.path.isfile(env_path):
+        return
+    try:
+        with open(env_path, 'r', encoding='utf-8') as f:
+            for raw in f:
+                line = raw.strip()
+                if not line or line.startswith('#') or '=' not in line:
+                    continue
+                k, v = line.split('=', 1)
+                k = k.strip()
+                v = v.strip().strip('"').strip("'")
+                if k and k not in os.environ:
+                    os.environ[k] = v
+    except Exception as e:
+        print(f"[Dotenv Warn] {e}")
+
+
+_load_dotenv_file()
+
 UPLOAD_DIR = os.path.join(BASE_DIR, 'static', 'uploads')
 try:
     os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -91,6 +115,7 @@ def ensure_schema():
                       method VARCHAR(32) NULL,
                       status VARCHAR(32) NOT NULL DEFAULT 'diterima',
                       severity VARCHAR(32) DEFAULT 'Sedang',
+                      manual_severity VARCHAR(32) NULL,
                       photo VARCHAR(255) NULL,
                       photo_source VARCHAR(32) DEFAULT 'kamera',
                       ml_detections LONGTEXT NULL,
@@ -100,6 +125,13 @@ def ensure_schema():
                       INDEX idx_created (created_at)
                     )
                 ''')
+                cursor.execute('''
+                    SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+                    WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'tickets' AND COLUMN_NAME = 'manual_severity'
+                ''', (DB_NAME,))
+                col_check = cursor.fetchone()
+                if not col_check or col_check.get('cnt', 0) == 0:
+                    cursor.execute('ALTER TABLE tickets ADD COLUMN manual_severity VARCHAR(32) NULL')
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS evidences (
                       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -503,6 +535,31 @@ def get_feedback():
 # ==================== REST API STATE PANEL ADMIN =====================
 # =====================================================================
 
+def _parse_epoch_ms(val):
+    if val is None or val == '':
+        return int(datetime.now().timestamp() * 1000)
+    if isinstance(val, (int, float)):
+        return int(val)
+    s = str(val).strip()
+    if s.isdigit():
+        return int(s)
+    try:
+        dt = datetime.fromisoformat(s.replace('Z', '+00:00'))
+        return int(dt.timestamp() * 1000)
+    except Exception:
+        return int(datetime.now().timestamp() * 1000)
+
+
+def _format_gps(val):
+    if isinstance(val, dict):
+        lat = val.get('lat')
+        lng = val.get('lng')
+        if lat is not None and lng is not None:
+            return f'{lat}, {lng}'
+        return ''
+    return str(val or '')
+
+
 @app.get('/api/admin/state')
 @login_required
 def admin_state_get():
@@ -530,10 +587,10 @@ def admin_state_get():
             'kabupaten': r['lokasi'],
             'keterangan': r['keterangan'],
             'upt': r['upt'],
-            'coords': {'lat': float(r['lat']) if r['lat'] else None, 'lng': float(r['lng']) if r['lng'] else None},
+            'coords': {'lat': float(r['lat']) if r['lat'] is not None else None, 'lng': float(r['lng']) if r['lng'] is not None else None},
             'acc': r['acc'],
             'status': r['status'],
-            'manualSeverity': r['severity'],
+            'manualSeverity': r.get('manual_severity'),
             'photo': r['photo'],
             'photoSource': r['photo_source'],
             'createdAt': r['created_at'],
@@ -541,6 +598,7 @@ def admin_state_get():
             'ml': {
                 'status': 'done',
                 'verified': bool(r['ml_verified']),
+                'overall_severity': r['severity'] or 'Sedang',
                 'detections': json.loads(r['ml_detections']) if r['ml_detections'] else []
             },
             'evidence': ev_map.get(r['number'], {})
@@ -569,14 +627,19 @@ def admin_state_save():
         for t in state.get('tickets', []):
             photo = image_store(t.get('photo'), 'report')
             ml_verified = 1 if t.get('ml', {}).get('verified') else 0
-            sev = t.get('manualSeverity', 'Ringan')
+            manual_sev = t.get('manualSeverity') or None
+            effective_sev = manual_sev or (t.get('ml') or {}).get('overall_severity') or None
 
             cursor.execute('''
                 UPDATE tickets SET 
-                status = %s, severity = %s, ml_verified = %s, 
-                photo = COALESCE(%s, photo), completed_at = %s
+                status = %s,
+                manual_severity = %s,
+                severity = COALESCE(%s, severity),
+                ml_verified = %s, 
+                photo = COALESCE(%s, photo),
+                completed_at = %s
                 WHERE number = %s
-            ''', (t.get('status'), sev, ml_verified, photo, t.get('completedDate'), t.get('number')))
+            ''', (t.get('status'), manual_sev, effective_sev, ml_verified, photo, t.get('completedDate'), t.get('number')))
 
             for phase, ev in (t.get('evidence') or {}).items():
                 if isinstance(ev, dict) and ev.get('img'):
@@ -587,8 +650,55 @@ def admin_state_save():
                         cursor.execute('''
                             INSERT INTO evidences (ticket_number, phase, img_url, taken_at, by_officer, gps)
                             VALUES (%s, %s, %s, %s, %s, %s)
-                        ''', (t['number'], phase, img_path, int(ev.get('at', 0)), ev.get('by', session.get('name')), str(ev.get('gps', ''))))
+                        ''', (t['number'], phase, img_path, _parse_epoch_ms(ev.get('at')), ev.get('by') or session.get('name'), _format_gps(ev.get('gps'))))
     conn.close()
+    return jsonify({'ok': True})
+
+
+@app.post('/api/admin/audit')
+@login_required
+def admin_audit_create():
+    data = request.get_json(force=True)
+    record_audit(
+        data.get('action') or 'Aktivitas Admin',
+        data.get('actor') or session.get('name', 'Petugas'),
+        data.get('ticket') or '-',
+        data.get('details') or '-',
+        data.get('type') or 'blue'
+    )
+    return jsonify({'ok': True}), 201
+
+
+@app.post('/api/admin/ticket-delete')
+@login_required
+def admin_ticket_delete():
+    data = request.get_json(force=True)
+    number = (data.get('number') or '').strip()
+    if not number:
+        return jsonify({'error': 'Nomor tiket wajib diisi'}), 400
+
+    conn = get_db()
+    with conn.cursor() as cursor:
+        cursor.execute('SELECT number, nama, lokasi, status FROM tickets WHERE number = %s', (number,))
+        ticket = cursor.fetchone()
+        if not ticket:
+            conn.close()
+            return jsonify({'error': 'Tiket tidak ditemukan'}), 404
+        if ticket.get('status') != 'selesai':
+            conn.close()
+            return jsonify({'error': 'Hanya laporan berstatus selesai yang dapat dihapus'}), 400
+
+        cursor.execute('DELETE FROM evidences WHERE ticket_number = %s', (number,))
+        cursor.execute('DELETE FROM tickets WHERE number = %s', (number,))
+    conn.close()
+
+    record_audit(
+        'Hapus Laporan',
+        session.get('name', 'Administrator'),
+        number,
+        f"Laporan selesai dari {ticket.get('nama')} di {ticket.get('lokasi')} dihapus dari database",
+        'rose'
+    )
     return jsonify({'ok': True})
 
 

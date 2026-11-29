@@ -1,0 +1,9 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+0.1.102
+database/dpubm.db
+static/uploads/
