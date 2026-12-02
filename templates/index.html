@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pengaduan Jalan & Jembatan - Dinas PU Bina Marga Jawa Timur</title>
+<title>Pengaduan Kerusakan Jalan - Dinas PU Bina Marga Jawa Timur</title>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -76,7 +76,7 @@
   <div class="relative max-w-6xl mx-auto px-4 py-14 md:py-20 grid md:grid-cols-2 gap-10 items-center">
     <div class="space-y-5">
       <span class="inline-flex items-center gap-2 bg-white/15 border border-white/25 text-[11px] font-bold px-3 py-1 rounded-full"><i class="fa-solid fa-road"></i> Layanan Pengaduan Online</span>
-      <h1 class="text-3xl md:text-4xl font-extrabold leading-tight">Lapor Kerusakan Jalan dan Jembatan di Wilayah Jawa Timur, Sekarang Lebih Mudah!</h1>
+      <h1 class="text-3xl md:text-4xl font-extrabold leading-tight">Lapor Kerusakan Jalan di Wilayah Jawa Timur, Sekarang Lebih Mudah!</h1>
       <p class="text-blue-100 text-sm md:text-base leading-relaxed">Laporkan langsung melalui website ini: tandai lokasi di peta, ambil foto kerusakan, lalu pantau penanganannya oleh tim pemeliharaan di lapangan dengan nomor laporan.</p>
       <div class="flex flex-wrap gap-3">
         <a href="#lapor" onclick="showTab('lapor')" class="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-extrabold text-sm px-6 py-3 rounded-xl shadow-lg transition"><i class="fa-solid fa-location-crosshairs mr-1.5"></i> Laporkan Sekarang</a>
@@ -169,7 +169,7 @@
         </label>
         
         <label class="block"><span class="text-xs font-bold text-slate-600">Keterangan Kerusakan <span class="text-rose-500">*</span></span>
-          <textarea id="f-ket" required minlength="10" maxlength="500" rows="4" oninput="$('cnt').innerText=this.value.length+'/500'" placeholder="Jelaskan kondisi kerusakan jalan/jembatan... (misal: lubang besar, retak parah, dll)" class="mt-1 w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <textarea id="f-ket" required minlength="10" maxlength="500" rows="4" oninput="$('cnt').innerText=this.value.length+'/500'" placeholder="Jelaskan kondisi kerusakan jalan... (misal: lubang besar, retak parah, dll)" class="mt-1 w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
           <span id="cnt" class="block text-right text-[10px] text-slate-400 font-mono">0/500</span>
         </label>
         
@@ -181,7 +181,7 @@
 
       <!-- STEP 3: KAMERA -->
       <div id="step-3" class="hidden max-w-xl mx-auto space-y-3">
-        <div><h2 class="text-lg font-extrabold text-slate-900">Pengambilan Foto</h2><p class="text-sm text-slate-500">Ambil foto langsung dengan kamera, atau unggah foto kerusakan dari galeri.</p></div>
+        <div><h2 class="text-lg font-extrabold text-slate-900">Pengambilan Foto</h2><p class="text-sm text-slate-500">Ambil foto kerusakan jalan secara langsung menggunakan kamera perangkat.</p></div>
         <div class="relative aspect-[4/3] bg-black rounded-2xl overflow-hidden">
           <video id="cam" class="w-full h-full object-cover" autoplay playsinline muted></video>
           <div class="absolute inset-4 pointer-events-none"><i class="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white/80 rounded-tl-lg"></i><i class="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white/80 rounded-tr-lg"></i><i class="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white/80 rounded-bl-lg"></i><i class="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white/80 rounded-br-lg"></i></div>
@@ -195,18 +195,14 @@
             <p id="cam-err-msg">Kamera tidak dapat diakses.</p>
             <div class="flex gap-2 flex-wrap justify-center">
               <button onclick="startCam()" class="bg-blue-600 hover:bg-blue-700 font-bold text-xs px-4 py-2 rounded-lg">Coba Lagi</button>
-              <button onclick="$('photo-file').click()" class="bg-white/10 hover:bg-white/20 border border-white/30 font-bold text-xs px-4 py-2 rounded-lg"><i class="fa-solid fa-upload mr-1"></i> Unggah Foto</button>
             </div>
           </div>
         </div>
-        <div class="flex items-center justify-center gap-4 sm:gap-6 pt-1">
+        <div class="flex items-center justify-center gap-6 pt-1">
           <button onclick="go(2)" class="text-sm font-semibold text-slate-500 hover:text-slate-800"><i class="fa-solid fa-arrow-left mr-1"></i> Kembali</button>
           <button id="btn-shutter" onclick="capture()" class="w-16 h-16 rounded-full border-4 border-blue-600 bg-white hover:bg-blue-50 flex items-center justify-center shadow-lg transition" title="Ambil foto"><i class="fa-solid fa-camera text-blue-600 text-xl"></i></button>
-          <label class="text-sm font-semibold text-slate-500 hover:text-blue-600 cursor-pointer flex items-center gap-1" title="Unggah foto dari galeri"><i class="fa-solid fa-upload"></i> Unggah
-            <input id="photo-file" type="file" accept="image/*" class="hidden" onchange="uploadPhoto(this)">
-          </label>
         </div>
-        <p class="text-center text-[11px] text-slate-400">Format JPG/PNG/WebP, maksimal 10 MB. Foto unggahan diberi label "FOTO UNGGAHAN" beserta koordinat laporan, waktu unggah, dan nomor laporan.</p>
+        <p class="text-center text-[11px] text-slate-400">Pengambilan foto hanya melalui kamera secara langsung (real-time) dan otomatis diberi cap koordinat laporan, waktu, dan nomor laporan.</p>
       </div>
 
       <!-- STEP 4: KONFIRMASI (HASIL DETEKSI AI BERSIH & SEMUA JENIS KERUSAKAN) -->
@@ -311,8 +307,8 @@
 <!-- FAQ -->
 <section id="faq" class="max-w-3xl mx-auto px-4 py-12 space-y-3">
   <h2 class="text-2xl font-extrabold text-center text-slate-900 mb-4">Pertanyaan yang Sering Diajukan</h2>
-  <details class="bg-white border border-slate-200 rounded-2xl p-4"><summary class="flex justify-between items-center font-bold text-sm">Jalan apa saja yang bisa dilaporkan? <i class="fa-solid fa-chevron-down chev text-xs text-slate-400 transition"></i></summary><p class="text-sm text-slate-600 mt-2 leading-relaxed">Jalan dan jembatan yang menjadi kewenangan Pemerintah Provinsi Jawa Timur. Jika titik berada di luar kewenangan, sistem akan memberi tahu dan Anda dapat menghubungi instansi terkait.</p></details>
-  <details class="bg-white border border-slate-200 rounded-2xl p-4"><summary class="flex justify-between items-center font-bold text-sm">Bolehkah foto diambil dari galeri? <i class="fa-solid fa-chevron-down chev text-xs text-slate-400 transition"></i></summary><p class="text-sm text-slate-600 mt-2 leading-relaxed">Boleh. Anda bisa mengambil foto langsung lewat kamera atau mengunggah foto dari galeri. Setiap foto diberi cap koordinat, waktu, dan nomor laporan, dan foto unggahan diberi label "FOTO UNGGAHAN" agar petugas dapat memverifikasinya.</p></details>
+  <details class="bg-white border border-slate-200 rounded-2xl p-4"><summary class="flex justify-between items-center font-bold text-sm">Jalan apa saja yang bisa dilaporkan? <i class="fa-solid fa-chevron-down chev text-xs text-slate-400 transition"></i></summary><p class="text-sm text-slate-600 mt-2 leading-relaxed">Jalan yang menjadi kewenangan Pemerintah Provinsi Jawa Timur. Jika titik berada di luar kewenangan, sistem akan memberi tahu dan Anda dapat menghubungi instansi terkait.</p></details>
+  <details class="bg-white border border-slate-200 rounded-2xl p-4"><summary class="flex justify-between items-center font-bold text-sm">Bolehkah foto diambil dari galeri? <i class="fa-solid fa-chevron-down chev text-xs text-slate-400 transition"></i></summary><p class="text-sm text-slate-600 mt-2 leading-relaxed">Tidak. Untuk menjaga keaslian laporan di lapangan, foto kerusakan hanya dapat diambil secara langsung (real-time) melalui kamera perangkat dan otomatis diberi cap koordinat, waktu, serta nomor laporan.</p></details>
   <details class="bg-white border border-slate-200 rounded-2xl p-4"><summary class="flex justify-between items-center font-bold text-sm">Bagaimana jika GPS tidak akurat? <i class="fa-solid fa-chevron-down chev text-xs text-slate-400 transition"></i></summary><p class="text-sm text-slate-500 mt-2 leading-relaxed text-slate-600">Pilih metode <b>Perkiraan</b>, lalu klik peta atau cari nama jalan dan geser pin tepat ke titik kerusakan.</p></details>
   <details class="bg-white border border-slate-200 rounded-2xl p-4"><summary class="flex justify-between items-center font-bold text-sm">Bagaimana cara mengecek status laporan? <i class="fa-solid fa-chevron-down chev text-xs text-slate-400 transition"></i></summary><p class="text-sm text-slate-600 mt-2 leading-relaxed">Buka tab <b>Cek Tiket</b> lalu tempel nomor laporan yang Anda terima dan salin setelah laporan terkirim.</p></details>
 </section>

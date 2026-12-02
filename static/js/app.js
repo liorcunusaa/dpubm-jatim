@@ -148,16 +148,19 @@ function go(n) {
     const listEl = $('c-ai-list');
     const badgeEl = $('c-ai-badge');
     const detections = (S.ml && S.ml.detections) ? S.ml.detections : [];
+    const hasDamage = detections.length > 0;
 
     if (badgeEl) {
       const sev = S.ml ? (S.ml.overall_severity || 'Sedang') : 'Sedang';
-      badgeEl.innerText = `Kategori ${sev}`;
+      badgeEl.innerText = hasDamage ? `Kategori ${sev}` : 'Tidak Terdeteksi';
       badgeEl.className = 'text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ' +
-        (sev === 'Berat' ? 'bg-rose-600 text-white' : 'bg-blue-600 text-white');
+        (!hasDamage
+          ? 'bg-slate-200 text-slate-700'
+          : (sev === 'Berat' ? 'bg-rose-600 text-white' : 'bg-blue-600 text-white'));
     }
 
     if (listEl) {
-      if (detections.length > 0) {
+      if (hasDamage) {
         listEl.innerHTML = detections.map((d, i) => `
           <div class="flex items-center justify-between p-2 rounded-xl bg-white border border-blue-100 text-xs shadow-xs">
             <span class="font-bold text-slate-800 flex items-center gap-2">
@@ -171,13 +174,15 @@ function go(n) {
         `).join('');
       } else {
         listEl.innerHTML = `
-          <p class="text-xs text-slate-500 py-1 flex items-center gap-1.5">
-            <i class="fa-solid fa-circle-info text-blue-500"></i>
-            <span>Tidak ditemukan kerusakan struktural yang signifikan pada citra ini.</span>
+          <p class="text-xs text-slate-600 py-1 flex items-start gap-1.5 leading-relaxed">
+            <i class="fa-solid fa-circle-info text-amber-500 mt-0.5 shrink-0"></i>
+            <span>Tidak ditemukan kerusakan jalan yang signifikan pada foto ini. Silakan lakukan <b>Foto Ulang</b> dengan jarak dan pencahayaan yang jelas agar laporan dapat dikirim.</span>
           </p>
         `;
       }
     }
+
+    updateStep4Buttons(hasDamage);
   }
 
   const laporEl = $('lapor');
@@ -470,7 +475,7 @@ setInterval(() => {
 async function startCam() {
   if ($('cam-err')) $('cam-err').classList.add('hidden');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    return camFail('Browser tidak mendukung akses kamera langsung. Buka lewat HTTPS/localhost atau unggah gambar dari galeri.');
+    return camFail('Browser tidak mendukung akses kamera langsung. Pastikan membuka lewat HTTPS/localhost dan izinkan akses kamera.');
   }
 
   try {
@@ -598,46 +603,33 @@ async function capture() {
   go(4);
 }
 
-function uploadPhoto(input) {
-  const f = input.files && input.files[0];
-  input.value = '';
-  if (!f) return;
-
-  if (!/^image\/(jpeg|png|webp)$/i.test(f.type)) {
-    toast('⚠️ Format berkas tidak didukung. Gunakan JPG, PNG, atau WebP.');
-    return;
-  }
-  if (f.size > 10 * 1024 * 1024) {
-    toast('⚠️ Ukuran foto maksimal 10 MB.');
-    return;
-  }
-
-  const img = new Image();
-  const url = URL.createObjectURL(f);
-
-  img.onload = async () => {
-    // 1. Watermark foto
-    S.photo = stampPhoto(img, img.naturalWidth, img.naturalHeight, true);
-    S.photoSource = 'unggah';
-    URL.revokeObjectURL(url);
-
-    // 2. Jalankan interaksi scanning & inferensi AI
-    await analyzePhotoWithAI(S.photo);
-
-    // 3. Masuk ke step konfirmasi
-    go(4);
-  };
-
-  img.onerror = () => {
-    URL.revokeObjectURL(url);
-    toast('⚠️ Berkas gambar tidak dapat dibaca.');
-  };
-  img.src = url;
-}
-
 // ============================================================================
 // PENGIRIMAN DATA LAPORAN
 // ============================================================================
+
+function hasDetectedDamage() {
+  return !!(S.ml && Array.isArray(S.ml.detections) && S.ml.detections.length > 0);
+}
+
+function updateStep4Buttons(canSubmit) {
+  const btnSubmit = $('btn-submit-report');
+  const btnRetake = $('btn-retake-4');
+
+  if (btnSubmit) {
+    btnSubmit.disabled = !canSubmit;
+    btnSubmit.className = canSubmit
+      ? 'flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm py-3 rounded-xl shadow transition'
+      : 'flex-1 bg-slate-200 text-slate-500 font-extrabold text-sm py-3 rounded-xl cursor-not-allowed transition';
+    btnSubmit.innerHTML = '<i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan';
+  }
+
+  if (btnRetake) {
+    btnRetake.disabled = false;
+    btnRetake.className = canSubmit
+      ? 'px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm transition'
+      : 'px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm shadow transition';
+  }
+}
 
 function setSubmitLoading(active, stage) {
   S.submitting = active;
@@ -648,13 +640,15 @@ function setSubmitLoading(active, stage) {
   const bar = $('submit-loading-progress');
   const icon = $('submit-loading-icon');
 
-  if (btnSubmit) {
-    btnSubmit.disabled = active;
-    btnSubmit.innerHTML = active
-      ? '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Sedang Proses...'
-      : '<i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan';
+  if (active) {
+    if (btnSubmit) {
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Sedang Proses...';
+    }
+    if (btnRetake) btnRetake.disabled = true;
+  } else {
+    updateStep4Buttons(hasDetectedDamage());
   }
-  if (btnRetake) btnRetake.disabled = active;
 
   if (modal) {
     modal.classList.toggle('hidden', !active);
@@ -676,6 +670,11 @@ function setSubmitLoading(active, stage) {
 
 function submitReport() {
   if (S.submitting) return;
+
+  if (!hasDetectedDamage()) {
+    toast('⚠️ Tidak ditemukan kerusakan jalan. Silakan foto ulang terlebih dahulu.');
+    return;
+  }
 
   const namaVal = $('f-nama') ? $('f-nama').value.trim() : '';
   const lokasiVal = $('f-lokasi') ? $('f-lokasi').value.trim() : '';
