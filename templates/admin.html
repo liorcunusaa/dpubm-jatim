@@ -435,8 +435,8 @@
                         <div class="flex items-center gap-2 flex-wrap flex-1 justify-end w-full sm:w-auto sm:min-w-[280px]">
                             <!-- Urutan: Terbaru / Terlama -->
                             <select id="admin-filter-sort" onchange="renderAdminList()" class="flex-1 sm:flex-none min-w-[7.5rem] text-xs font-bold border border-blue-300 bg-blue-50 text-blue-900 rounded-xl px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500 shadow-sm">
-                                <option value="newest">🕒 Terbaru Masuk</option>
-                                <option value="oldest">🕓 Terlama Masuk</option>
+                                <option value="newest">&#8595; Terbaru Masuk</option>
+                                <option value="oldest">&#8593; Terlama Masuk</option>
                             </select>
 
                             <!-- Tombol Tampilkan/Sembunyikan Panel Filter -->
@@ -448,10 +448,9 @@
                             </button>
 
                             <!-- Tampilkan / Sembunyikan Kategori Waktu (Hari Ini, Bulan, Tahun) -->
-                            <button id="btn-group-toggle" onclick="toggleGroupHeaders()" class="flex items-center justify-center gap-1.5 text-xs font-bold border border-blue-300 rounded-xl px-3 py-1.5 bg-blue-50 text-blue-800 shadow-sm hover:border-blue-400 transition" title="Sembunyikan kategori waktu (Hari Ini, bulan, tahun)">
+                            <button id="btn-group-toggle" onclick="toggleGroupHeaders()" class="flex items-center justify-center gap-1.5 text-xs font-bold border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-slate-500 shadow-sm hover:border-blue-300 transition" title="Tampilkan kategori waktu (Hari Ini, bulan, tahun)">
                                 <i id="group-toggle-icon" class="fa-solid fa-layer-group"></i>
                                 <span class="hidden sm:inline">Kategori</span>
-                                <i id="group-toggle-eye" class="fa-solid fa-eye text-[11px]"></i>
                             </button>
 
                             <!-- Search Input -->

@@ -647,16 +647,15 @@ function msToggle(key, v) { const set = msSel[key]; set.has(v) ? set.delete(v) :
 function msClear(key) { msSel[key].clear(); renderMsPopover(); renderAdminList(); }
 function resetAllFilters(silent) { Object.keys(msSel).forEach(k => msSel[k].clear()); closeMs(); updateMsLabels(); if (!silent) renderAdminList(); }
 
-let showGroupHeaders = true;
+let showGroupHeaders = false;
 function toggleGroupHeaders() {
     showGroupHeaders = !showGroupHeaders;
-    const btn = document.getElementById('btn-group-toggle'), eye = document.getElementById('group-toggle-eye');
+    const btn = document.getElementById('btn-group-toggle');
     if (btn) {
         btn.classList.toggle('bg-blue-50', showGroupHeaders); btn.classList.toggle('border-blue-300', showGroupHeaders); btn.classList.toggle('text-blue-800', showGroupHeaders);
         btn.classList.toggle('bg-white', !showGroupHeaders); btn.classList.toggle('border-slate-200', !showGroupHeaders); btn.classList.toggle('text-slate-500', !showGroupHeaders);
         btn.title = showGroupHeaders ? 'Sembunyikan kategori waktu (Hari Ini, bulan, tahun)' : 'Tampilkan kategori waktu (Hari Ini, bulan, tahun)';
     }
-    if (eye) eye.className = 'fa-solid text-[11px] ' + (showGroupHeaders ? 'fa-eye' : 'fa-eye-slash');
     renderAdminList();
     showToast(showGroupHeaders ? 'Kategori waktu ditampilkan' : 'Kategori waktu disembunyikan');
 }
