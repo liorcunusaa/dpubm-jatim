@@ -27,7 +27,7 @@ COPY --chown=user:user database/dpubm.sql ./database/dpubm.sql
 COPY --chown=user:user templates/index.html ./templates/index.html
 COPY --chown=user:user static/logo.png ./static/logo.png
 COPY --chown=user:user static/css/style.css ./static/css/style.css
-COPY --chown=user:user static/js/app.js ./static/js/app.js
+COPY --chown=user:user static/js/user ./static/js/user
 
 RUN mkdir -p /app/static/uploads && chown -R user:user /app
 
