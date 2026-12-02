@@ -287,53 +287,6 @@ def healthz():
     return jsonify({'ok': True, 'admin_enabled': ENABLE_ADMIN})
 
 
-@app.get('/api/public-stats')
-def public_stats():
-    """Ringkasan statistik agregat publik (tanpa data pribadi pelapor)."""
-    try:
-        conn = get_db()
-        with conn.cursor() as cursor:
-            cursor.execute('''
-                SELECT
-                    COUNT(*) AS total,
-                    SUM(CASE WHEN status = 'diterima' THEN 1 ELSE 0 END) AS diterima,
-                    SUM(CASE WHEN status = 'diproses' THEN 1 ELSE 0 END) AS diproses,
-                    SUM(CASE WHEN status = 'selesai' THEN 1 ELSE 0 END) AS selesai,
-                    SUM(CASE WHEN severity = 'Berat' THEN 1 ELSE 0 END) AS berat
-                FROM tickets
-            ''')
-            t_row = cursor.fetchone() or {}
-            cursor.execute('SELECT COUNT(*) AS cnt, AVG(rating) AS avg_rating FROM feedback')
-            f_row = cursor.fetchone() or {}
-        conn.close()
-
-        total = int(t_row.get('total') or 0)
-        diterima = int(t_row.get('diterima') or 0)
-        diproses = int(t_row.get('diproses') or 0)
-        selesai = int(t_row.get('selesai') or 0)
-        berat = int(t_row.get('berat') or 0)
-        completion_rate = round((selesai / total) * 100) if total > 0 else 0
-        fb_count = int(f_row.get('cnt') or 0)
-        avg_rating = round(float(f_row['avg_rating']), 1) if f_row.get('avg_rating') is not None else None
-
-        resp = jsonify({
-            'ok': True,
-            'total': total,
-            'diterima': diterima,
-            'diproses': diproses,
-            'selesai': selesai,
-            'berat': berat,
-            'completion_rate': completion_rate,
-            'feedback_count': fb_count,
-            'avg_rating': avg_rating,
-        })
-        resp.headers['Cache-Control'] = 'no-store'
-        return resp
-    except Exception as e:
-        print(f"[Public Stats Error] {e}")
-        return jsonify({'ok': False, 'error': 'Gagal memuat statistik'}), 500
-
-
 # 1. Halaman Pengaduan Warga
 @app.get('/')
 def home():

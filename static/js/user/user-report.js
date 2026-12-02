@@ -348,47 +348,6 @@ function sendFeedback(e) {
   });
 }
 
-async function openPublicStats() {
-  const modal = $('modal-public-stats');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-
-  ['ps-total', 'ps-selesai', 'ps-diproses', 'ps-diterima', 'ps-berat', 'ps-rating'].forEach(id => {
-    if ($(id)) $(id).innerText = '...';
-  });
-
-  try {
-    const r = await fetch('/api/public-stats', { cache: 'no-store' });
-    if (!r.ok) throw new Error('Gagal memuat statistik');
-    const d = await r.json();
-    if ($('ps-total')) $('ps-total').innerText = d.total ?? 0;
-    if ($('ps-selesai')) $('ps-selesai').innerText = d.selesai ?? 0;
-    if ($('ps-diproses')) $('ps-diproses').innerText = d.diproses ?? 0;
-    if ($('ps-diterima')) $('ps-diterima').innerText = d.diterima ?? 0;
-    if ($('ps-berat')) $('ps-berat').innerText = `${d.berat ?? 0} titik`;
-
-    const rate = d.completion_rate ?? 0;
-    if ($('ps-rate')) $('ps-rate').innerText = `${rate}%`;
-    if ($('ps-rate-bar')) $('ps-rate-bar').style.width = `${rate}%`;
-
-    if ($('ps-rating')) {
-      $('ps-rating').innerText = d.avg_rating !== null && d.avg_rating !== undefined
-        ? `${d.avg_rating} / 5.0 (${d.feedback_count})`
-        : 'Belum ada ulasan';
-    }
-  } catch (e) {
-    toast('⚠️ Gagal memuat statistik publik.');
-  }
-}
-
-function closePublicStats() {
-  if ($('modal-public-stats')) $('modal-public-stats').classList.add('hidden');
-}
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closePublicStats();
-});
-
 document.addEventListener('DOMContentLoaded', () => {
   initMap();
   renderStepper();
