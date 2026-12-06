@@ -54,25 +54,25 @@
         <a href="#lapor" onclick="showTab('lapor')" class="inline-flex items-center justify-center whitespace-nowrap bg-white hover:bg-blue-50 text-blue-800 font-extrabold text-sm px-5 py-2.5 rounded-full shadow-lg shadow-blue-950/20 transition">Laporkan Sekarang</a>
       </div>
     </div>
-    <div id="hero-slider" class="max-w-lg mx-auto">
-      <div class="overflow-hidden rounded-2xl shadow-xl shadow-blue-950/30 bg-blue-800 border border-blue-400/30">
+    <div id="hero-slider" class="max-w-lg mx-auto relative border-x border-white/20" style="box-shadow: inset 14px 0 18px -16px rgba(15,23,42,0.55), inset -14px 0 18px -16px rgba(15,23,42,0.55);">
+      <div class="overflow-hidden">
         <div id="hero-slider-track" class="flex transition-transform duration-500 ease-out">
-          <div class="w-full shrink-0 bg-blue-800 text-white p-6 sm:p-7 flex flex-col items-center text-center justify-center gap-3">
-            <span class="w-12 h-12 rounded-xl bg-blue-700 text-sky-200 border border-blue-500/40 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-bolt"></i></span>
+          <div class="w-full shrink-0 text-white px-10 py-5 flex flex-col items-center text-center justify-center gap-3">
+            <span class="w-11 h-11 rounded-xl bg-white/15 text-sky-200 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-bolt"></i></span>
             <div class="space-y-1">
               <b class="block text-base font-extrabold text-white">Cepat &amp; Mudah</b>
               <span class="block text-xs sm:text-sm text-blue-100 leading-relaxed">Selesai dalam beberapa menit tanpa perlu aplikasi tambahan.</span>
             </div>
           </div>
-          <div class="w-full shrink-0 bg-blue-800 text-white p-6 sm:p-7 flex flex-col items-center text-center justify-center gap-3">
-            <span class="w-12 h-12 rounded-xl bg-blue-700 text-sky-200 border border-blue-500/40 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-map-location-dot"></i></span>
+          <div class="w-full shrink-0 text-white px-10 py-5 flex flex-col items-center text-center justify-center gap-3">
+            <span class="w-11 h-11 rounded-xl bg-white/15 text-sky-200 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-map-location-dot"></i></span>
             <div class="space-y-1">
               <b class="block text-base font-extrabold text-white">Untuk Wilayah Jawa Timur</b>
               <span class="block text-xs sm:text-sm text-blue-100 leading-relaxed">Lokasi dicek otomatis dengan GPS dan peta.</span>
             </div>
           </div>
-          <div class="w-full shrink-0 bg-blue-800 text-white p-6 sm:p-7 flex flex-col items-center text-center justify-center gap-3">
-            <span class="w-12 h-12 rounded-xl bg-blue-700 text-sky-200 border border-blue-500/40 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+          <div class="w-full shrink-0 text-white px-10 py-5 flex flex-col items-center text-center justify-center gap-3">
+            <span class="w-11 h-11 rounded-xl bg-white/15 text-sky-200 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-screwdriver-wrench"></i></span>
             <div class="space-y-1">
               <b class="block text-base font-extrabold text-white">Tindak Lanjut Langsung</b>
               <span class="block text-xs sm:text-sm text-blue-100 leading-relaxed">Laporan diteruskan ke UPT terdekat untuk diverifikasi.</span>
@@ -80,11 +80,8 @@
           </div>
         </div>
       </div>
-      <div class="mt-4 flex items-center justify-center gap-3">
-        <button type="button" onclick="moveHeroSlide(-1)" aria-label="Slide sebelumnya" class="w-8 h-8 rounded-full bg-blue-800 hover:bg-blue-700 border border-blue-400/30 text-white flex items-center justify-center text-xs shadow transition"><i class="fa-solid fa-chevron-left"></i></button>
-        <div id="hero-slider-dots" class="flex items-center gap-1.5"></div>
-        <button type="button" onclick="moveHeroSlide(1)" aria-label="Slide berikutnya" class="w-8 h-8 rounded-full bg-blue-800 hover:bg-blue-700 border border-blue-400/30 text-white flex items-center justify-center text-xs shadow transition"><i class="fa-solid fa-chevron-right"></i></button>
-      </div>
+      <button type="button" onclick="moveHeroSlide(-1)" aria-label="Slide sebelumnya" class="absolute left-1.5 top-1/2 -translate-y-1/2 p-2 text-white/60 hover:text-white text-xs transition"><i class="fa-solid fa-chevron-left"></i></button>
+      <button type="button" onclick="moveHeroSlide(1)" aria-label="Slide berikutnya" class="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 text-white/60 hover:text-white text-xs transition"><i class="fa-solid fa-chevron-right"></i></button>
     </div>
   </div>
 </section>

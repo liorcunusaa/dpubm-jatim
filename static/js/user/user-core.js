@@ -195,18 +195,11 @@ let heroSlideTimer = null;
 
 function renderHeroSlide() {
   const track = $('hero-slider-track');
-  const dotsWrap = $('hero-slider-dots');
   if (!track) return;
   const total = track.children.length;
   if (!total) return;
   heroSlideIdx = ((heroSlideIdx % total) + total) % total;
   track.style.transform = `translateX(-${heroSlideIdx * 100}%)`;
-  if (dotsWrap) {
-    dotsWrap.innerHTML = Array.from({ length: total }, (_, i) => `
-      <button type="button" onclick="goHeroSlide(${i})" aria-label="Slide ${i + 1}"
-        class="h-2 rounded-full transition-all duration-300 ${i === heroSlideIdx ? 'w-6 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'}"></button>
-    `).join('');
-  }
 }
 
 function startHeroAutoSlide() {
