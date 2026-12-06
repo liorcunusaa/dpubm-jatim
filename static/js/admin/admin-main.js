@@ -1,6 +1,10 @@
-// ===== Pagination (15 data per halaman) =====
+// ============================================================================
+// PANEL ADMIN UTAMA - DINAS PU BINA MARGA JAWA TIMUR
+// Berkas: static/js/admin/admin-main.js
+// ============================================================================
+
 const PAGE_SIZE = 15;
-let adminPage = 1, auditPage = 1, adminListSig = '', auditListSig = '';
+let adminPage = 1, statsPage = 1, auditPage = 1;
 
 function paginate(items, page, size = PAGE_SIZE) {
     const total = items.length;
@@ -19,15 +23,15 @@ function renderPagination(elId, pg, fnName, label) {
         if (i === 1 || i === pg.totalPages || Math.abs(i - pg.page) <= 1) nums.push(i);
         else if (nums[nums.length - 1] !== '…') nums.push('…');
     }
-    const btn = 'min-w-[30px] h-8 px-2 rounded-lg text-xs font-bold border transition ';
+    const btn = 'min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold border transition ';
     const pages = nums.map(n => n === '…'
         ? '<span class="px-1 text-slate-400 text-xs">…</span>'
         : `<button onclick="${fnName}(${n})" class="${btn}${n === pg.page ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}">${n}</button>`).join('');
     const nav = pg.totalPages > 1 ? `
         <div class="flex items-center gap-1 flex-wrap justify-center">
-            <button onclick="${fnName}(${pg.page - 1})" ${pg.page === 1 ? 'disabled' : ''} class="${btn}bg-white border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed" title="Sebelumnya"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+            <button onclick="${fnName}(${pg.page - 1})" ${pg.page === 1 ? 'disabled' : ''} class="${btn}bg-white border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40" title="Sebelumnya"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
             ${pages}
-            <button onclick="${fnName}(${pg.page + 1})" ${pg.page === pg.totalPages ? 'disabled' : ''} class="${btn}bg-white border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed" title="Berikutnya"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+            <button onclick="${fnName}(${pg.page + 1})" ${pg.page === pg.totalPages ? 'disabled' : ''} class="${btn}bg-white border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40" title="Berikutnya"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
         </div>` : '';
     el.innerHTML = `<div class="flex flex-col sm:flex-row items-center justify-between gap-2">
         <span class="text-[11px] text-slate-500 font-semibold">Menampilkan <b class="text-slate-800">${pg.from}–${pg.to}</b> dari <b class="text-slate-800">${pg.total}</b> ${label}</span>${nav}</div>`;
@@ -35,11 +39,12 @@ function renderPagination(elId, pg, fnName, label) {
 
 function goAdminPage(n) {
     adminPage = n; renderAdminList();
-    const c = document.getElementById('admin-list-cards'); if (c) c.scrollTop = 0;
+}
+function goStatsPage(n) {
+    statsPage = n; renderStatsQueueTable();
 }
 function goAuditPage(n) {
     auditPage = n; renderAuditLogList();
-    const c = document.getElementById('audit-log-container'); if (c) c.scrollTop = 0;
 }
 
 // Global Data Structures
@@ -47,52 +52,93 @@ let allTickets = [];
 let auditLogs = [];
 let adminNotifications = [];
 let currentAdminTicketId = null;
-let adminActiveTab = 'stats'; // Default awal dibuka: Statistik & KPI
-let currentDashboardView = 'list';
+let adminActiveTab = 'stats'; // Default awal: Statistik & KPI
+let statsMapInstance = null;
+let statsMapMarkersLayer = null;
 
 const ML_CLASSES = {
-    D00: { label: 'Retak Memanjang', en: 'Longitudinal Crack', severity: 'Sedang', color: '#22c55e' },
-    D10: { label: 'Retak Melintang',  en: 'Transverse Crack',   severity: 'Sedang', color: '#eab308' },
-    D20: { label: 'Retak Buaya',      en: 'Alligator Crack',    severity: 'Berat',  color: '#f97316' },
-    D40: { label: 'Lubang Jalan',     en: 'Pothole',            severity: 'Berat',  color: '#ef4444' }
+    D00: { label: 'Retak Memanjang', severity: 'Sedang', color: '#22c55e' },
+    D10: { label: 'Retak Melintang',  severity: 'Sedang', color: '#eab308' },
+    D20: { label: 'Retak Buaya',      severity: 'Berat',  color: '#f97316' },
+    D40: { label: 'Lubang Jalan',     severity: 'Berat',  color: '#ef4444' }
 };
 
 const SEVERITY_RANK = { 'Ringan': 1, 'Sedang': 2, 'Berat': 3 };
 
-let lastTicketsCount = 0;
-
 function saveStorage() {
-    try { lastTicketsCount = allTickets.length; } catch(e) {}
-    return fetch('/api/admin/state', {
+    try {
+        localStorage.setItem('dpubm_admin_tickets_cache', JSON.stringify(allTickets));
+        localStorage.setItem('dpubm_admin_audit_cache', JSON.stringify(auditLogs));
+    } catch(e) {}
+
+    fetch('/api/admin/state', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tickets: allTickets })
+        body: JSON.stringify({ tickets: allTickets, auditLogs: auditLogs, adminNotifications: adminNotifications })
     }).catch(e => console.warn('API save failed', e));
 }
 
 async function loadStorage() {
     try {
+        let cached = [];
+        try {
+            const raw = localStorage.getItem('dpubm_admin_tickets_cache');
+            if (raw) cached = JSON.parse(raw);
+        } catch(e) {}
+
         const r = await fetch('/api/admin/state'); 
-        if (!r.ok) return false;
-        const state = await r.json();
-        allTickets = state.tickets || []; 
-        auditLogs = state.auditLogs || []; 
-        adminNotifications = state.adminNotifications || [];
-        allTickets.forEach(t => {
+        let incomingTickets = [];
+        if (r.ok) {
+            const state = await r.json();
+            incomingTickets = state.tickets || []; 
+            auditLogs = state.auditLogs || []; 
+            adminNotifications = state.adminNotifications || [];
+        } else if (cached.length) {
+            incomingTickets = cached;
+        }
+
+        incomingTickets.forEach(t => {
             if (t.createdAt && typeof t.createdAt === 'string') t.createdAt = new Date(t.createdAt); 
             if (t.completedDate && typeof t.completedDate === 'string') t.completedDate = new Date(t.completedDate);
+            
+            // Penggabungan status aman: Jangan timpa status lokal aktif
+            const local = cached.find(c => c.number === t.number) || (allTickets.length ? allTickets.find(c => c.number === t.number) : null);
+            if (local) {
+                if (t.status === 'diterima' && local.status && local.status !== 'diterima') {
+                    t.status = local.status;
+                }
+                if (local.isValid !== undefined) t.isValid = local.isValid;
+                if (local.severitySaved !== undefined) t.severitySaved = local.severitySaved;
+                if (local.manualSeverity && !t.manualSeverity) t.manualSeverity = local.manualSeverity;
+                if (local.evidence) {
+                    t.evidence = Object.assign({}, local.evidence || {}, t.evidence || {});
+                }
+                if (local.stagedEvidence) t.stagedEvidence = local.stagedEvidence;
+                if (local.technicalNotes) t.technicalNotes = local.technicalNotes;
+                if (local.statusHistory && local.statusHistory.length > (t.statusHistory ? t.statusHistory.length : 0)) {
+                    t.statusHistory = local.statusHistory;
+                }
+            }
+
+            if (t.status === 'ditolak') {
+                t.isValid = false;
+            } else if (t.status === 'diproses' || t.status === 'selesai' || t.manualSeverity || (t.ml && t.ml.verified)) {
+                t.isValid = true;
+            }
+            if (t.manualSeverity || t.status === 'diproses' || t.status === 'selesai') {
+                t.severitySaved = true;
+            }
+
+            if (!t.statusHistory || !Array.isArray(t.statusHistory) || t.statusHistory.length === 0) {
+                t.statusHistory = [
+                    { status: 'diterima', actor: 'Sistem (Warga)', timestamp: formatFullTimestamp(t.createdAt), notes: 'Laporan pengaduan masuk ke antrean' }
+                ];
+            }
         });
 
-        // Selaraskan ke variabel modul lain jika tersedia
+        allTickets = incomingTickets;
         window.adminTickets = allTickets;
-
-        // PENTING: Perbarui grafik statistik dan data feedback warga setiap kali data ditarik
-        if (typeof renderStatsAndKPI === 'function') {
-            renderStatsAndKPI(allTickets);
-        }
         loadFeedbackData();
-
-        lastTicketsCount = allTickets.length; 
         return true;
     } catch(e) {
         console.warn('API load failed', e);
@@ -101,13 +147,16 @@ async function loadStorage() {
 }
 
 function setupStorageSync() {
-    lastTicketsCount = allTickets.length;
     setInterval(async () => {
+        // Jangan sinkronisasi latar belakang jika admin sedang mengedit form workstation detail
         if (currentAdminTicketId) return;
+
         const prev = allTickets.length;
         if (await loadStorage()) {
+            updateDashboardMetrics();
+            renderStatsQueueTable();
             renderAdminList(); 
-            if (typeof renderAdminMapMarkers === 'function') renderAdminMapMarkers(); 
+            renderStatsMapMarkers();
             updateAdminNotifBadge();
             renderAdminNotifications();
             if (allTickets.length > prev && allTickets[0]) {
@@ -116,70 +165,127 @@ function setupStorageSync() {
                 showToast('📢 Laporan baru masuk: ' + allTickets[0].number);
             }
         }
-    }, 10000);
+    }, 4500);
 }
 
-// Inisialisasi Aplikasi Saat Halaman Selesai Dimuat
 window.onload = async function() {
     await loadStorage();
-    switchAdminTab('stats'); // Default buka layar Statistik & KPI
+    initStatsMap();
+    switchAdminTab('stats');
+    updateDashboardMetrics();
+    renderStatsQueueTable();
     renderAdminList(); 
     updateAdminNotifBadge(); 
     renderAdminNotifications(); 
     setupStorageSync();
 };
 
-function formatQueueDateTime(d) {
-    const dt = d ? new Date(d) : null;
-    if (!dt || isNaN(dt)) return { date: '-', time: '-' };
-    const date = dt.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
-    const time = dt.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
-    return { date, time: time + ' WIB' };
-}
-
 function formatFullTimestamp(d) {
     const pad = (n) => String(n).padStart(2, '0');
-    const now = d || new Date();
+    const now = d ? new Date(d) : new Date();
     return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + 
            pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()) + ' WIB';
 }
 
 function ticketOverallSeverity(ticket) {
+    if (!ticket) return 'Sedang';
     if (ticket.manualSeverity) return ticket.manualSeverity;
     if (ticket.ml && ticket.ml.overall_severity) return ticket.ml.overall_severity;
-    if (!ticket.ml || ticket.ml.status !== 'done' || !ticket.ml.detections || !ticket.ml.detections.length) return 'Ringan';
-    let top = 'Ringan';
-    ticket.ml.detections.forEach(d => {
-        const sev = ML_CLASSES[d.cls] ? ML_CLASSES[d.cls].severity : 'Ringan';
-        if (SEVERITY_RANK[sev] > SEVERITY_RANK[top]) top = sev;
+    if (ticket.ml && Array.isArray(ticket.ml.detections) && ticket.ml.detections.length) {
+        let top = 'Ringan';
+        ticket.ml.detections.forEach(d => {
+            const cls = d.cls || d.label || '';
+            const sev = ML_CLASSES[cls] ? ML_CLASSES[cls].severity : 'Ringan';
+            if ((SEVERITY_RANK[sev] || 1) > (SEVERITY_RANK[top] || 1)) top = sev;
+        });
+        return top;
+    }
+    return 'Sedang';
+}
+
+function ticketPrimaryClassLabel(ticket) {
+    if (ticket.ml && Array.isArray(ticket.ml.detections) && ticket.ml.detections.length) {
+        const d = ticket.ml.detections[0];
+        const cls = d.cls || d.label || 'D40';
+        return `${cls} ${ML_CLASSES[cls] ? ML_CLASSES[cls].label : 'Kerusakan'}`;
+    }
+    return 'Kerusakan Jalan';
+}
+
+// ============================================================================
+// PETA SEBARAN (LEAFLET) DI TENGAH LAYAR STATISTIK & KPI
+// ============================================================================
+
+function initStatsMap() {
+    const mapEl = document.getElementById('admin-stats-map');
+    if (!mapEl || statsMapInstance) return;
+
+    statsMapInstance = L.map('admin-stats-map').setView([-7.536064, 112.238402], 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(statsMapInstance);
+
+    statsMapMarkersLayer = L.layerGroup().addTo(statsMapInstance);
+    renderStatsMapMarkers();
+}
+
+function renderStatsMapMarkers() {
+    if (!statsMapMarkersLayer) return;
+    statsMapMarkersLayer.clearLayers();
+
+    allTickets.forEach(t => {
+        const lat = t.coords ? t.coords.lat : t.lat;
+        const lng = t.coords ? t.coords.lng : t.lng;
+        if (lat && lng) {
+            const sev = ticketOverallSeverity(t);
+            let color = '#3b82f6';
+            if (t.status === 'selesai') color = '#10b981';
+            else if (t.status === 'ditolak') color = '#e11d48';
+            else if (sev === 'Berat') color = '#ef4444';
+            else if (sev === 'Sedang') color = '#f59e0b';
+
+            const customMarker = L.divIcon({
+                className: '',
+                html: `<div style="background-color: ${color}; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 5px rgba(0,0,0,0.4);"></div>`,
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            });
+
+            const m = L.marker([lat, lng], { icon: customMarker });
+            m.bindPopup(`
+                <div class="text-xs space-y-1 font-sans">
+                    <b class="text-blue-700">${t.number}</b><br>
+                    <strong>${t.kabupaten || 'Surabaya'}</strong><br>
+                    <span>Status: <b class="uppercase">${t.status}</b> (${sev})</span><br>
+                    <button onclick="openAdminDetail('${t.number}')" class="mt-1 bg-blue-600 text-white text-[10px] px-2 py-1 rounded">Tinjau</button>
+                </div>
+            `);
+            statsMapMarkersLayer.addLayer(m);
+        }
     });
-    return top;
 }
 
-function ticketAvgConfidence(ticket) {
-    if (!ticket.ml || ticket.ml.status !== 'done' || !ticket.ml.detections || !ticket.ml.detections.length) return 0;
-    const sum = ticket.ml.detections.reduce((a, d) => a + d.confidence, 0);
-    return Math.round(sum / ticket.ml.detections.length);
+function resetStatsMapView() {
+    if (statsMapInstance) {
+        statsMapInstance.setView([-7.536064, 112.238402], 8);
+    }
 }
 
 // ============================================================================
-// SISTEM NAVIGASI LAYAR / TAB SIDEBAR DENGAN URUTAN BARU
+// NAVIGASI LAYAR
 // ============================================================================
 
-// Ganti blok switchAdminTab bagian 'map' menjadi seperti ini:
-function switchAdminTab(tabKey, defaultViewMode) {
-    if (tabKey !== 'dashboard' && document.body.classList.contains('queue-wide')) setQueueWide(false);
+function switchAdminTab(tabKey) {
     adminActiveTab = tabKey;
     const screens = {
         stats: document.getElementById('admin-screen-stats'),
         dashboard: document.getElementById('admin-screen-dashboard'),
-        map: document.getElementById('admin-screen-map'),
         feedback: document.getElementById('admin-screen-feedback'),
         audit: document.getElementById('admin-screen-audit'),
         detail: document.getElementById('admin-screen-detail')
     };
 
-    // Sembunyikan semua layar
     Object.keys(screens).forEach(k => {
         if (screens[k]) {
             screens[k].classList.add('hidden');
@@ -187,27 +293,17 @@ function switchAdminTab(tabKey, defaultViewMode) {
         }
     });
 
-    // Buka Layar Peta Sebaran Tersendiri
-    if (tabKey === 'map') {
-        if (screens.map) {
-            screens.map.classList.remove('hidden');
-            screens.map.classList.add('flex');
-        }
-
-        // Jalankan inisialisasi & invalidateSize setelah container tampil
-        setTimeout(() => {
-            initStandaloneAdminMap();
-        }, 150);
-    } else if (screens[tabKey]) {
+    if (screens[tabKey]) {
         screens[tabKey].classList.remove('hidden');
         screens[tabKey].classList.add('flex');
         if (screens[tabKey].scrollTop) screens[tabKey].scrollTop = 0;
 
-        if (tabKey === 'dashboard') {
-            if (defaultViewMode) setDashboardViewMode(defaultViewMode);
+        if (tabKey === 'stats') {
+            updateDashboardMetrics();
+            renderStatsQueueTable();
+            setTimeout(() => { if (statsMapInstance) statsMapInstance.invalidateSize(); }, 200);
+        } else if (tabKey === 'dashboard') {
             renderAdminList();
-        } else if (tabKey === 'stats') {
-            if (typeof renderStatsAndKPI === 'function') renderStatsAndKPI(allTickets);
         } else if (tabKey === 'feedback') {
             loadFeedbackData();
         } else if (tabKey === 'audit') {
@@ -217,79 +313,9 @@ function switchAdminTab(tabKey, defaultViewMode) {
 
     updateAdminNavHighlight();
 }
-// Inisialisasi Peta Mandiri untuk Layar Peta Sebaran
-let standaloneMapInstance = null;
-let standaloneMarkersLayer = null;
-
-function initStandaloneAdminMap() {
-    const container = document.getElementById('admin-fullscreen-map');
-    if (!container) return;
-
-    if (!standaloneMapInstance) {
-        standaloneMapInstance = L.map('admin-fullscreen-map').setView([-7.2575, 112.7521], 12);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '© OpenStreetMap contributors'
-        }).addTo(standaloneMapInstance);
-
-        standaloneMarkersLayer = L.layerGroup().addTo(standaloneMapInstance);
-    }
-
-    // Refresh ukuran viewport peta
-    standaloneMapInstance.invalidateSize();
-
-    // Render pin titik laporan
-    if (standaloneMarkersLayer) {
-        standaloneMarkersLayer.clearLayers();
-        let markerCount = 0;
-
-        allTickets.forEach(t => {
-            if (t.coords && t.coords.lat && t.coords.lng) {
-                const sev = ticketOverallSeverity(t);
-                const isSelesai = t.status === 'selesai';
-
-                let pinColor = '#f59e0b'; // Sedang
-                if (isSelesai) pinColor = '#10b981'; // Selesai
-                else if (sev === 'Berat') pinColor = '#ef4444'; // Berat
-
-                const customIcon = L.divIcon({
-                    className: '',
-                    html: `<div style="background-color: ${pinColor}; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 6px rgba(0,0,0,0.4);"></div>`,
-                    iconSize: [14, 14],
-                    iconAnchor: [7, 7]
-                });
-
-                const marker = L.marker([t.coords.lat, t.coords.lng], { icon: customIcon });
-                marker.bindPopup(`
-                    <div style="font-size: 12px; font-family: sans-serif; line-height: 1.4;">
-                        <b style="color: #1e3a8a;">${t.number}</b><br>
-                        <b>${t.nama}</b><br>
-                        <span style="color: #64748b;">${t.kabupaten}</span><br>
-                        <span style="color: ${pinColor}; font-weight: bold;">Kerusakan ${sev} (${t.status})</span><br>
-                        <button onclick="openAdminDetail('${t.number}')" style="margin-top: 6px; background: #2563eb; color: #fff; border: none; padding: 4px 8px; border-radius: 6px; font-size: 10.5px; cursor: pointer;">
-                            Buka Detail
-                        </button>
-                    </div>
-                `);
-
-                standaloneMarkersLayer.addLayer(marker);
-                markerCount++;
-            }
-        });
-
-        const label = document.getElementById('map-marker-count-label');
-        if (label) label.innerText = `Menampilkan ${markerCount} Titik`;
-    }
-}
-
-function resetMapView() {
-    if (standaloneMapInstance) {
-        standaloneMapInstance.setView([-7.2575, 112.7521], 12);
-    }
-}
 
 function updateAdminNavHighlight() {
-    const navIds = ['stats', 'dashboard', 'map', 'feedback', 'audit'];
+    const navIds = ['stats', 'dashboard', 'feedback', 'audit'];
     navIds.forEach(id => {
         const sideBtn = document.getElementById('sidebar-nav-' + id);
         const isMatch = (id === adminActiveTab);
@@ -301,146 +327,95 @@ function updateAdminNavHighlight() {
     });
 }
 
-function setDashboardViewMode(mode) {
-    currentDashboardView = mode;
-    const queueContainer = document.getElementById('dashboard-queue-container');
-    const mapContainer = document.getElementById('dashboard-map-container');
-    const btnList = document.getElementById('view-mode-btn-list');
-    const btnMap = document.getElementById('view-mode-btn-map');
-
-    if (!queueContainer || !mapContainer) return;
-
-    if (mode === 'map') {
-        queueContainer.classList.add('hidden');
-        queueContainer.classList.remove('flex');
-        mapContainer.classList.remove('hidden');
-        mapContainer.classList.add('flex', 'flex-col', 'flex-1');
-        
-        if (btnMap) btnMap.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-white text-emerald-700 shadow-sm border border-slate-200/80";
-        if (btnList) btnList.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900";
-        
-        adminActiveTab = 'map';
-        initAdminDistributionMap();
-    } else {
-        queueContainer.classList.remove('hidden');
-        queueContainer.classList.add('flex', 'flex-col', 'flex-1');
-        mapContainer.classList.add('hidden');
-        mapContainer.classList.remove('flex');
-
-        if (btnList) btnList.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-white text-blue-700 shadow-sm border border-slate-200/80";
-        if (btnMap) btnMap.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900";
-
-        adminActiveTab = 'dashboard';
-    }
-
-    updateAdminNavHighlight();
-}
-
 // ============================================================================
-// PEMUATAN DATA SARAN & MASUKAN MASYARAKAT
+// UPDATE METRIK 4 KARTU KPI (LAYAR 1) & 5 KARTU ANTREAN (LAYAR 2)
 // ============================================================================
 
-function loadFeedbackData() {
-    const container = document.getElementById('feedback-list-container');
-    const pill = document.getElementById('feedback-summary-pill');
-    const kpiRating = document.getElementById('kpi-avg-rating');
-    if (!container) return;
-
-    fetch('/api/feedback')
-        .then(r => r.json())
-        .then(feedbacks => {
-            if (!Array.isArray(feedbacks)) feedbacks = [];
-
-            if (pill) pill.innerText = `${feedbacks.length} Masukan Masuk`;
-
-            // Rata-rata bintang untuk kartu KPI
-            if (feedbacks.length > 0 && kpiRating) {
-                const sum = feedbacks.reduce((acc, cur) => acc + (Number(cur.rating) || 0), 0);
-                const avg = (sum / feedbacks.length).toFixed(1);
-                kpiRating.innerText = `${avg} / 5.0`;
-            }
-
-            if (feedbacks.length === 0) {
-                container.innerHTML = `
-                    <div class="p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">
-                        <i class="fa-regular fa-comment-dots text-3xl mb-2 text-slate-300 block"></i>
-                        Belum ada saran atau ulasan kepuasan dari masyarakat yang masuk.
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = feedbacks.map(f => {
-                const rating = Number(f.rating) || 5;
-                const stars = '★'.repeat(rating) + '☆'.repeat(Math.max(0, 5 - rating));
-                const rawDate = f.created_at || f.createdAt;
-                const dateStr = rawDate
-                    ? new Date(Number(rawDate) || rawDate).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ' WIB'
-                    : '-';
-
-                return `
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2 text-xs">
-                        <div class="flex items-center justify-between">
-                            <span class="text-amber-500 font-black text-sm tracking-widest">${stars}</span>
-                            <span class="text-[10.5px] text-slate-400 font-mono">${dateStr}</span>
-                        </div>
-                        <p class="text-slate-800 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100 font-medium">
-                            "${f.text ? f.text : 'Tanpa ulasan tertulis.'}"
-                        </p>
-                    </div>
-                `;
-            }).join('');
-        })
-        .catch(err => {
-            console.warn('[Feedback Load Error]', err);
-            container.innerHTML = '<div class="text-rose-500 text-xs p-4">Gagal memuat masukan masyarakat.</div>';
-        });
-}
-
-// ============================================================================
-// DAFTAR ANTRIAN & FILTER
-// ============================================================================
-
-function renderAdminList() {
-    const container = document.getElementById('admin-list-cards');
-    if (!container) return;
-
+function updateDashboardMetrics() {
     const total = allTickets.length;
-    const pending = allTickets.filter(t => t.ml && !t.ml.verified).length;
-    const berat = allTickets.filter(t => ticketOverallSeverity(t) === 'Berat').length;
+    const ditolak = allTickets.filter(t => t.status === 'ditolak').length;
     const selesai = allTickets.filter(t => t.status === 'selesai').length;
+    
+    // Status menunggu validasi: belum pernah dinyatakan valid atau ditolak oleh admin
+    const pendingValidasi = allTickets.filter(t => t.isValid !== true && t.status !== 'ditolak').length;
+    
+    // Laporan aktif yang sedang diproses di UPT
+    const diprosesUpt = allTickets.filter(t => t.status === 'diproses').length;
 
-    if (document.getElementById('stat-total')) document.getElementById('stat-total').innerText = total;
-    if (document.getElementById('stat-pending')) document.getElementById('stat-pending').innerText = pending;
+    // Rincian tingkat kerusakan
+    const berat = allTickets.filter(t => ticketOverallSeverity(t) === 'Berat').length;
+    const sedang = allTickets.filter(t => ticketOverallSeverity(t) === 'Sedang').length;
+    const ringan = allTickets.filter(t => ticketOverallSeverity(t) === 'Ringan').length;
+
+    // Laporan aktif yang belum selesai dan belum ditolak (untuk notif badge sidebar)
+    const belumSelesai = allTickets.filter(t => t.status !== 'selesai' && t.status !== 'ditolak').length;
+
+    // 1. UPDATE 4 CARD KPI (LAYAR 1)
+    if (document.getElementById('kpi-total-tickets')) document.getElementById('kpi-total-tickets').innerText = total;
+    if (document.getElementById('kpi-ditolak-tickets')) document.getElementById('kpi-ditolak-tickets').innerText = ditolak;
+    if (document.getElementById('kpi-selesai-tickets')) document.getElementById('kpi-selesai-tickets').innerText = selesai;
+
+    // 2. UPDATE 5 CARD ANTREAN (LAYAR 2)
+    if (document.getElementById('stat-pending')) document.getElementById('stat-pending').innerText = pendingValidasi;
+    if (document.getElementById('stat-diproses')) document.getElementById('stat-diproses').innerText = diprosesUpt;
     if (document.getElementById('stat-berat')) document.getElementById('stat-berat').innerText = berat;
-    if (document.getElementById('stat-selesai')) document.getElementById('stat-selesai').innerText = selesai;
+    if (document.getElementById('stat-sedang')) document.getElementById('stat-sedang').innerText = sedang;
+    if (document.getElementById('stat-ringan')) document.getElementById('stat-ringan').innerText = ringan;
 
-    const badgePending = document.getElementById('sidebar-badge-pending');
-    if (badgePending) badgePending.innerText = pending;
+    // 3. UPDATE BADGE NOTIFIKASI SIDEBAR
+    if (document.getElementById('sidebar-badge-pending')) document.getElementById('sidebar-badge-pending').innerText = belumSelesai;
+}
 
-    const beratOpen = allTickets.filter(t => ticketOverallSeverity(t) === 'Berat' && t.status === 'diterima').length;
-    const urgentBanner = document.getElementById('admin-urgent-banner');
-    if (urgentBanner) {
-        urgentBanner.classList.toggle('hidden', beratOpen === 0);
-        const bt = document.getElementById('urgent-banner-text');
-        if (bt) bt.innerText = `${beratOpen} laporan kerusakan berat (lubang dalam / retak buaya) belum ditangani dan perlu segera ditindaklanjuti untuk pencegahan kecelakaan. Gunakan tombol Fokuskan Antrian untuk menyaringnya.`;
+// Filter Cepat Berdasarkan Status Penanganan
+function filterDashboardQuick(type) {
+    const searchEl = document.getElementById('admin-filter-search');
+    if (searchEl) searchEl.value = '';
+
+    if (type === 'all') {
+        renderAdminList();
+        showToast('Menampilkan semua antrian laporan');
+    } else if (type === 'pending') {
+        const list = allTickets.filter(t => t.isValid !== true && t.status !== 'ditolak');
+        renderAdminListWithData(list);
+        showToast('Menampilkan antrian yang menunggu validasi');
+    } else if (type === 'diproses') {
+        const list = allTickets.filter(t => t.status === 'diproses');
+        renderAdminListWithData(list);
+        showToast('Menampilkan antrian yang diproses UPT');
     }
+}
 
-    const search = (document.getElementById('admin-filter-search')?.value || '').trim().toLowerCase();
-    const sortMode = document.getElementById('admin-filter-sort')?.value || 'newest';
+// Filter Cepat Berdasarkan Tingkat Kerusakan
+function filterBySeverity(sev) {
+    const searchEl = document.getElementById('admin-filter-search');
+    if (searchEl) searchEl.value = '';
+    const list = allTickets.filter(t => ticketOverallSeverity(t) === sev);
+    renderAdminListWithData(list);
+    showToast(`Menampilkan antrian kerusakan ${sev}`);
+}
 
-    updateMsLabels();
+// ============================================================================
+// TABEL ANTREAN PRIORITAS (DI BAWAH PETA LAYAR STATISTIK & KPI)
+// ============================================================================
+
+function renderStatsQueueTable() {
+    const tbody = document.getElementById('stats-table-body');
+    if (!tbody) return;
+
+    updateDashboardMetrics();
+
+    const search = (document.getElementById('stats-filter-search')?.value || '').trim().toLowerCase();
+    const filterStatus = document.getElementById('stats-filter-status')?.value || '';
+    const filterPriority = document.getElementById('stats-filter-priority')?.value || '';
 
     let list = [...allTickets];
 
-    list = list.filter(t => {
-        const c = wibYMD(t.createdAt);
-        return (!msSel.status.size || msSel.status.has(t.status))
-            && (!msSel.severity.size || msSel.severity.has(ticketOverallSeverity(t)))
-            && (!msSel.day.size || msSel.day.has(c.d))
-            && (!msSel.month.size || msSel.month.has(c.m))
-            && (!msSel.year.size || msSel.year.has(c.y));
-    });
+    if (filterStatus) {
+        list = list.filter(t => t.status === filterStatus);
+    }
+    if (filterPriority) {
+        list = list.filter(t => ticketOverallSeverity(t) === filterPriority);
+    }
     if (search) {
         list = list.filter(t => {
             const text = (t.number + ' ' + t.nama + ' ' + t.kabupaten + ' ' + t.keterangan + ' ' + (t.upt || '')).toLowerCase();
@@ -448,93 +423,126 @@ function renderAdminList() {
         });
     }
 
-    if (sortMode === 'priority') {
-        list.sort((a, b) => {
-            const sevA = SEVERITY_RANK[ticketOverallSeverity(a)] || 0;
-            const sevB = SEVERITY_RANK[ticketOverallSeverity(b)] || 0;
-            if (sevB !== sevA) return sevB - sevA;
-            return new Date(b.createdAt) - new Date(a.createdAt);
-        });
-    } else if (sortMode === 'oldest') {
-        list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-    } else if (sortMode === 'newest') {
-        list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    } else if (sortMode === 'status') {
-        const statusOrder = { 'diterima': 1, 'diproses': 2, 'selesai': 3 };
-        list.sort((a, b) => (statusOrder[a.status] || 99) - (statusOrder[b.status] || 99));
+    list.sort((a, b) => {
+        const sevA = SEVERITY_RANK[ticketOverallSeverity(a)] || 0;
+        const sevB = SEVERITY_RANK[ticketOverallSeverity(b)] || 0;
+        if (sevB !== sevA) return sevB - sevA;
+        return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+
+    const pgList = paginate(list, statsPage);
+    statsPage = pgList.page;
+    renderPagination('stats-pagination', pgList, 'goStatsPage', 'pengaduan');
+
+    if (pgList.items.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center py-8 text-slate-400">Tidak ada pengaduan yang sesuai filter.</td>
+            </tr>
+        `;
+        return;
     }
 
-    const groupCounts = {};
-    list.forEach(t => { const k = groupInfo(t.createdAt).key; groupCounts[k] = (groupCounts[k] || 0) + 1; });
-    let prevGroup = null;
-    const grpHeader = (t) => {
-        if (!showGroupHeaders) return '';
-        const g = groupInfo(t.createdAt);
-        if (g.key === prevGroup) return '';
-        prevGroup = g.key;
-        const pill = g.today
-            ? '<span class="bg-emerald-600 text-white text-[11px] font-black px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm"><i class="fa-solid fa-sun"></i> Hari Ini</span>'
-            : `<span class="bg-slate-700 text-white text-[11px] font-black px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm"><i class="fa-regular fa-calendar"></i> ${g.label}</span>`;
-        return `<div class="col-span-full flex items-center gap-2 pt-1">${pill}<span class="text-[10.5px] text-slate-500 font-semibold whitespace-nowrap">${groupCounts[g.key]} laporan${g.today ? ' · ' + g.full : ''}</span><span class="flex-1 h-px bg-slate-200"></span></div>`;
-    };
+    tbody.innerHTML = pgList.items.map(t => {
+        const sev = ticketOverallSeverity(t);
+        const aiLabel = ticketPrimaryClassLabel(t);
 
-    const listSig = [search, sortMode, msSig()].join('|');
-    if (listSig !== adminListSig) { adminListSig = listSig; adminPage = 1; }
+        let prioBadge = `<span class="text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full text-[10.5px]">Low priority</span>`;
+        if (sev === 'Berat') prioBadge = `<span class="text-rose-700 font-bold bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full text-[10.5px]">High priority</span>`;
+        else if (sev === 'Sedang') prioBadge = `<span class="text-amber-700 font-bold bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full text-[10.5px]">Medium priority</span>`;
+
+        let statusBadge = `<span class="text-amber-700 font-bold bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md text-[10.5px]">Menunggu</span>`;
+        if (t.status === 'ditolak') {
+            statusBadge = `<span class="text-rose-700 font-bold bg-rose-50 border border-rose-300 px-2 py-0.5 rounded-md text-[10.5px]"><i class="fa-solid fa-ban text-[9px] mr-1"></i>Ditolak</span>`;
+        } else if (t.status === 'selesai') {
+            statusBadge = `<span class="text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[10.5px]"><i class="fa-solid fa-circle-check text-[9px] mr-1"></i>Selesai</span>`;
+        } else if (t.status === 'diproses') {
+            statusBadge = `<span class="text-sky-700 font-bold bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md text-[10.5px]"><i class="fa-solid fa-truck-pickup text-[9px] mr-1"></i>Diproses</span>`;
+        }
+
+        return `
+            <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                <td class="py-3 px-3 font-mono font-bold text-slate-900">${t.number}</td>
+                <td class="py-3 px-3">
+                    <strong class="text-slate-900 block">${t.kabupaten || 'Surabaya'}</strong>
+                    <span class="text-[10px] text-slate-400 block">${t.upt || 'Sub-unit Jawa Timur'}</span>
+                </td>
+                <td class="py-3 px-3 font-semibold text-slate-700">${aiLabel}</td>
+                <td class="py-3 px-3">${prioBadge}</td>
+                <td class="py-3 px-3">${statusBadge}</td>
+                <td class="py-3 px-3 text-right">
+                    <button onclick="openAdminDetail('${t.number}')" class="bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] px-3 py-1.5 rounded-xl transition shadow-xs flex items-center gap-1.5 ml-auto">
+                        <span>Tinjau</span>
+                        <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    renderStatsMapMarkers();
+}
+
+// ============================================================================
+// DAFTAR ANTRIAN & LAPORAN (SCREEN 2)
+// ============================================================================
+
+function renderAdminList() {
+    const search = (document.getElementById('admin-filter-search')?.value || '').trim().toLowerCase();
+    const sortMode = document.getElementById('admin-filter-sort')?.value || 'newest';
+
+    let list = [...allTickets];
+
+    if (search) {
+        list = list.filter(t => {
+            const text = (t.number + ' ' + t.nama + ' ' + t.kabupaten + ' ' + t.keterangan + ' ' + (t.upt || '')).toLowerCase();
+            return text.includes(search);
+        });
+    }
+
+    if (sortMode === 'oldest') {
+        list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    } else {
+        list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+
+    renderAdminListWithData(list);
+}
+
+function renderAdminListWithData(list) {
+    const container = document.getElementById('admin-list-cards');
+    if (!container) return;
+
+    updateDashboardMetrics();
+
     const pgList = paginate(list, adminPage);
     adminPage = pgList.page;
-    list = pgList.items;
     renderPagination('admin-pagination', pgList, 'goAdminPage', 'laporan');
 
-    if (list.length === 0) {
+    if (pgList.items.length === 0) {
         container.innerHTML = `
             <div class="col-span-full bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-2">
                 <i class="fa-solid fa-folder-open text-slate-300 text-3xl"></i>
                 <p class="text-xs font-bold text-slate-700">Tidak ada pengaduan yang cocok dengan filter.</p>
-                <p class="text-[11px] text-slate-400">Silakan sesuaikan kata kunci pencarian atau reset filter.</p>
             </div>
         `;
         return;
     }
 
-    container.innerHTML = list.map(t => {
-        const overallSev = ticketOverallSeverity(t);
+    container.innerHTML = pgList.items.map(t => {
         const avgConf = ticketAvgConfidence(t);
-        const isBerat = overallSev === 'Berat';
 
-        let sevBadge = '';
-        if (overallSev === 'Berat') {
-            sevBadge = `<span class="bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs"><i class="fa-solid fa-bolt text-rose-600"></i> Berat</span>`;
-        } else if (overallSev === 'Sedang') {
-            sevBadge = `<span class="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full">Sedang</span>`;
-        } else {
-            sevBadge = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full">Ringan</span>`;
-        }
+        let statusBadge = `<span class="bg-amber-50 text-amber-700 font-bold text-[10px] px-2 py-0.5 rounded-md border border-amber-200">Menunggu</span>`;
+        if (t.status === 'ditolak') statusBadge = `<span class="bg-rose-50 text-rose-700 font-bold text-[10px] px-2 py-0.5 rounded-md border border-rose-300">Ditolak</span>`;
+        else if (t.status === 'selesai') statusBadge = `<span class="bg-emerald-50 text-emerald-700 font-bold text-[10px] px-2 py-0.5 rounded-md border border-emerald-200">Selesai</span>`;
+        else if (t.status === 'diproses') statusBadge = `<span class="bg-sky-50 text-sky-700 font-bold text-[10px] px-2 py-0.5 rounded-md border border-sky-200">Diproses</span>`;
 
-        let statusBadge = '';
-        if (t.status === 'selesai') {
-            statusBadge = `<span class="bg-emerald-50 text-emerald-700 font-bold text-[10px] px-2 py-0.5 rounded-md border border-emerald-200"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Selesai</span>`;
-        } else if (t.status === 'diproses') {
-            statusBadge = `<span class="bg-sky-50 text-sky-700 font-bold text-[10px] px-2 py-0.5 rounded-md border border-sky-200"><i class="fa-solid fa-screwdriver-wrench text-sky-500 mr-1"></i>Diproses</span>`;
-        } else {
-            statusBadge = `<span class="bg-amber-50 text-amber-700 font-bold text-[10px] px-2 py-0.5 rounded-md border border-amber-200"><i class="fa-regular fa-clock text-amber-500 mr-1"></i>Diterima</span>`;
-        }
-
-        const cardBorder = isBerat ? 'border-rose-300 ring-2 ring-rose-500/10 hover:border-rose-500' : 'border-slate-200 hover:border-blue-400';
-
-        return `${grpHeader(t)}
-            <div class="bg-white rounded-2xl p-4 border ${cardBorder} shadow-sm hover:shadow-md transition space-y-3 flex flex-col justify-between">
+        return `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition space-y-3 flex flex-col justify-between">
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="font-mono font-black text-xs text-slate-800">${t.number}</span>
-                        <div class="flex items-center gap-1.5">
-                            ${sevBadge}
-                            ${statusBadge}
-                        </div>
-                    </div>
-
-                    <div class="flex items-center flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-slate-500 font-semibold">
-                        <span class="flex items-center gap-1"><i class="fa-regular fa-calendar text-slate-400"></i>${formatQueueDateTime(t.createdAt).date}</span>
-                        <span class="flex items-center gap-1"><i class="fa-regular fa-clock text-slate-400"></i>${formatQueueDateTime(t.createdAt).time}</span>
+                        ${statusBadge}
                     </div>
 
                     <div class="flex gap-3">
@@ -544,10 +552,8 @@ function renderAdminList() {
                         </div>
                         <div class="min-w-0 flex-1 space-y-0.5">
                             <h4 class="text-xs font-black text-slate-900 truncate">${t.kabupaten}</h4>
-                            <p class="text-[11px] text-slate-600 font-medium truncate"><i class="fa-solid fa-user text-slate-400 text-[10px] mr-1"></i>${t.nama}</p>
-                            <p class="text-[10px] text-blue-700 font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-location-crosshairs text-[9px]"></i> ${t.upt || 'UPT PJJ Surabaya'}
-                            </p>
+                            <p class="text-[11px] text-slate-600 font-medium truncate">${t.nama}</p>
+                            <p class="text-[10px] text-blue-700 font-bold">${t.upt || 'UPT PJJ Surabaya'}</p>
                         </div>
                     </div>
 
@@ -556,14 +562,10 @@ function renderAdminList() {
                     </p>
                 </div>
 
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <button onclick="highlightTicketOnMap('${t.number}')" class="text-emerald-700 hover:text-emerald-900 text-[11px] font-bold flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 transition">
-                        <i class="fa-solid fa-map-pin"></i> Peta
-                    </button>
-                    ${t.status === 'selesai' ? `<button onclick="openDeleteTicket('${t.number}')" class="text-rose-600 hover:text-rose-800 text-[11px] font-bold flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition" title="Hapus laporan yang sudah selesai ditangani"><i class="fa-solid fa-trash-can"></i> Hapus</button>` : ''}
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-end">
                     <button onclick="openAdminDetail('${t.number}')" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl transition shadow-xs flex items-center gap-1.5">
-                        <i class="fa-solid fa-microchip"></i>
-                        <span>Verifikasi ML</span>
+                        <i class="fa-solid fa-clipboard-check"></i>
+                        <span>Tinjau Laporan</span>
                     </button>
                 </div>
             </div>
@@ -571,131 +573,15 @@ function renderAdminList() {
     }).join('');
 }
 
-const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-
-function wibYMD(d) {
-    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)).split('-');
-    return { y: +p[0], m: +p[1], d: +p[2] };
+function ticketAvgConfidence(ticket) {
+    if (!ticket.ml || !ticket.ml.detections || !ticket.ml.detections.length) return 0;
+    const sum = ticket.ml.detections.reduce((a, d) => a + (Number(d.confidence) || 0), 0);
+    return Math.round(sum / ticket.ml.detections.length);
 }
 
-function groupInfo(d) {
-    const c = wibYMD(d), t = wibYMD(new Date());
-    if (c.y === t.y && c.m === t.m && c.d === t.d) return { key: 'today', today: true, label: 'Hari Ini', full: `${t.d} ${NAMA_BULAN[t.m - 1]} ${t.y}` };
-    return { key: `${c.y}-${c.m}`, today: false, label: `${NAMA_BULAN[c.m - 1]} ${c.y}` };
-}
-
-const msSel = { status: new Set(), severity: new Set(), day: new Set(), month: new Set(), year: new Set() };
-const MS_CFG = {
-    status:   { title: 'Status', all: 'Semua Status', num: false, cols: 1, w: 208, opts: () => [['diterima', 'Diterima'], ['diproses', 'Diproses'], ['selesai', 'Selesai']] },
-    severity: { title: 'Keparahan', all: 'Semua Keparahan', num: false, cols: 1, w: 208, opts: () => [['Ringan', 'Ringan'], ['Sedang', 'Sedang'], ['Berat', 'Berat']] },
-    day:      { title: 'Tanggal', all: 'Semua Tanggal', num: true, cols: 7, w: 276, opts: () => Array.from({ length: 31 }, (_, i) => [i + 1, String(i + 1)]) },
-    month:    { title: 'Bulan', all: 'Semua Bulan', num: true, cols: 2, w: 288, opts: () => NAMA_BULAN.map((n, i) => [i + 1, n]) },
-    year:     { title: 'Tahun', all: 'Semua Tahun', num: true, cols: 3, w: 240, opts: () => { const ys = new Set([wibYMD(new Date()).y]); allTickets.forEach(t => ys.add(wibYMD(t.createdAt).y)); return [...ys].sort((a, b) => b - a).map(y => [y, String(y)]); } }
-};
-let msOpen = null;
-
-function msSig() { return Object.keys(msSel).map(k => [...msSel[k]].sort().join(',')).join('|'); }
-
-function updateMsLabels() {
-    let active = 0;
-    Object.keys(MS_CFG).forEach(k => {
-        const c = MS_CFG[k], set = msSel[k], lbl = document.getElementById('ms-label-' + k), btn = document.getElementById('ms-btn-' + k);
-        if (!lbl) return;
-        const names = c.opts().filter(o => set.has(o[0])).map(o => o[1]);
-        lbl.innerText = !names.length ? c.all : (names.join(', ').length <= 16 ? names.join(', ') : names.length + ' dipilih');
-        if (set.size) active++;
-        if (btn) {
-            btn.classList.toggle('border-blue-400', set.size > 0);
-            btn.classList.toggle('bg-blue-50', set.size > 0);
-        }
-    });
-    const badge = document.getElementById('filter-badge');
-    if (badge) { badge.innerText = active; badge.classList.toggle('hidden', !active); badge.classList.toggle('inline-flex', !!active); }
-    const rb = document.getElementById('btn-reset-filters');
-    if (rb) rb.classList.toggle('hidden', !active);
-}
-
-function renderMsPopover() {
-    const pop = document.getElementById('ms-popover');
-    if (!pop || !msOpen) return;
-    const c = MS_CFG[msOpen], set = msSel[msOpen];
-    const items = c.opts().map(([v, label]) => {
-        const on = set.has(v), arg = c.num ? v : `'${v}'`;
-        if (c.cols > 1 && msOpen === 'day') return `<button onclick="msToggle('${msOpen}', ${arg})" class="h-8 rounded-lg text-xs font-semibold transition ${on ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}">${label}</button>`;
-        return `<button onclick="msToggle('${msOpen}', ${arg})" class="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 text-left"><span class="w-4 h-4 shrink-0 rounded border flex items-center justify-center ${on ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 bg-white'}">${on ? '<i class="fa-solid fa-check text-[9px]"></i>' : ''}</span>${label}</button>`;
-    }).join('');
-    pop.innerHTML = `<div class="flex items-center justify-between mb-1.5 px-1"><span class="text-[11px] font-black text-slate-500 uppercase tracking-wide">${c.title}</span><button onclick="msClear('${msOpen}')" class="text-[11px] font-bold text-rose-600 hover:text-rose-800">Hapus pilihan</button></div>
-        <div class="grid gap-1" style="grid-template-columns:repeat(${c.cols},minmax(0,1fr))">${items}</div>
-        <p class="text-[10px] text-slate-400 mt-2 px-1">Bisa memilih lebih dari satu.</p>`;
-}
-
-function toggleMs(key, ev) {
-    if (ev) ev.stopPropagation();
-    const pop = document.getElementById('ms-popover'), btn = document.getElementById('ms-btn-' + key);
-    if (msOpen === key) { closeMs(); return; }
-    msOpen = key;
-    renderMsPopover();
-    pop.style.width = Math.min(MS_CFG[key].w, window.innerWidth - 16) + 'px';
-    pop.classList.remove('hidden');
-    const r = btn.getBoundingClientRect();
-    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
-    pop.style.top = (r.bottom + 6) + 'px';
-    pop.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 14) + 'px';
-}
-function closeMs() { msOpen = null; const p = document.getElementById('ms-popover'); if (p) p.classList.add('hidden'); }
-function msToggle(key, v) { const set = msSel[key]; set.has(v) ? set.delete(v) : set.add(v); renderMsPopover(); renderAdminList(); }
-function msClear(key) { msSel[key].clear(); renderMsPopover(); renderAdminList(); }
-function resetAllFilters(silent) { Object.keys(msSel).forEach(k => msSel[k].clear()); closeMs(); updateMsLabels(); if (!silent) renderAdminList(); }
-
-let showGroupHeaders = false;
-function toggleGroupHeaders() {
-    showGroupHeaders = !showGroupHeaders;
-    const btn = document.getElementById('btn-group-toggle');
-    if (btn) {
-        btn.classList.toggle('bg-blue-50', showGroupHeaders); btn.classList.toggle('border-blue-300', showGroupHeaders); btn.classList.toggle('text-blue-800', showGroupHeaders);
-        btn.classList.toggle('bg-white', !showGroupHeaders); btn.classList.toggle('border-slate-200', !showGroupHeaders); btn.classList.toggle('text-slate-500', !showGroupHeaders);
-        btn.title = showGroupHeaders ? 'Sembunyikan kategori waktu (Hari Ini, bulan, tahun)' : 'Tampilkan kategori waktu (Hari Ini, bulan, tahun)';
-    }
-    renderAdminList();
-    showToast(showGroupHeaders ? 'Kategori waktu ditampilkan' : 'Kategori waktu disembunyikan');
-}
-
-function toggleFilterPanel() {
-    const panel = document.getElementById('filter-panel');
-    const show = panel.classList.contains('hidden');
-    panel.classList.toggle('hidden', !show);
-    document.getElementById('filter-chevron').classList.toggle('rotate-180', show);
-    document.getElementById('btn-filter-toggle').classList.toggle('bg-blue-50', show);
-    if (!show) closeMs();
-}
-
-function setQueueWide(on) {
-    document.body.classList.toggle('queue-wide', on);
-    const icon = document.getElementById('wide-icon'), lbl = document.getElementById('wide-label'), btn = document.getElementById('btn-queue-wide');
-    if (icon) icon.className = 'fa-solid text-blue-600 ' + (on ? 'fa-compress' : 'fa-expand');
-    if (lbl) lbl.innerText = on ? 'Kembalikan' : 'Perlebar';
-    if (btn) { btn.title = on ? 'Kembalikan tampilan semula' : 'Perlebar tampilan daftar antrian'; btn.classList.toggle('bg-blue-50', on); }
-    closeMs();
-    setTimeout(() => { if (typeof adminMapInstance !== 'undefined' && adminMapInstance) adminMapInstance.invalidateSize(); }, 200);
-}
-function toggleQueueWide() { setQueueWide(!document.body.classList.contains('queue-wide')); }
-
-function focusUrgentQueue() {
-    resetAllFilters(true);
-    msSel.severity.add('Berat'); msSel.status.add('diterima');
-    const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
-    set('admin-filter-search', ''); set('admin-filter-sort', 'newest');
-    updateMsLabels();
-    renderAdminList();
-    showToast('Antrian difokuskan: kerusakan BERAT yang belum ditangani');
-}
-
-function filterOnlySevere() {
-    resetAllFilters(true);
-    msSel.severity.add('Berat');
-    renderAdminList();
-    showToast('Antrian difokuskan: Menampilkan hanya Kerusakan BERAT');
-}
+// ============================================================================
+// WORKSTATION DETAIL, VALIDASI, FORM PRIORITAS & RIWAYAT STATUS
+// ============================================================================
 
 function openAdminDetail(ticketNumber) {
     currentAdminTicketId = ticketNumber;
@@ -713,495 +599,718 @@ function openAdminDetail(ticketNumber) {
 
 function closeAdminDetail() {
     currentAdminTicketId = null;
-    switchAdminTab('dashboard');
+    switchAdminTab('stats');
 }
 
 function renderAdminDetail(ticket) {
     document.getElementById('admin-detail-ticket-number').innerText = ticket.number;
-    document.getElementById('admin-detail-photo').src = ticket.photo;
-    document.getElementById('admin-detail-nama').innerText = ticket.nama;
-    document.getElementById('admin-detail-kabupaten').innerText = ticket.kabupaten;
+    document.getElementById('admin-detail-photo').src = ticket.photo || '';
+    document.getElementById('admin-detail-nama').innerText = ticket.nama || '-';
+    document.getElementById('admin-detail-kabupaten').innerText = ticket.kabupaten || '-';
     document.getElementById('admin-detail-upt').innerText = ticket.upt || 'UPT PJJ Surabaya';
-    document.getElementById('admin-detail-coords').innerText = ticket.coords ? `${ticket.coords.lat}, ${ticket.coords.lng}` : '-';
-    document.getElementById('admin-detail-keterangan').innerText = ticket.keterangan;
+
+    const lat = ticket.coords ? ticket.coords.lat : ticket.lat;
+    const lng = ticket.coords ? ticket.coords.lng : ticket.lng;
+    document.getElementById('admin-detail-coords').innerText = (lat && lng) ? `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}` : '-';
+    document.getElementById('admin-detail-keterangan').innerText = ticket.keterangan || '-';
 
     const overallSev = ticketOverallSeverity(ticket);
     const priorityBadge = document.getElementById('admin-detail-priority-badge');
-    if (overallSev === 'Berat') {
-        priorityBadge.innerHTML = `<span class="bg-rose-600 text-white font-black text-[10.5px] px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><i class="fa-solid fa-bolt text-amber-300"></i> PRIORITAS BERAT</span>`;
+    if (ticket.status === 'ditolak') {
+        priorityBadge.innerHTML = `<span class="bg-rose-600 text-white font-black text-[10.5px] px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-ban"></i> DITOLAK</span>`;
+    } else if (overallSev === 'Berat') {
+        priorityBadge.innerHTML = `<span class="bg-rose-600 text-white font-black text-[10.5px] px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-bolt text-amber-300"></i> PRIORITAS BERAT</span>`;
     } else if (overallSev === 'Sedang') {
         priorityBadge.innerHTML = `<span class="bg-amber-500 text-white font-bold text-[10.5px] px-3 py-1 rounded-full shadow-sm">TINGKAT SEDANG</span>`;
     } else {
         priorityBadge.innerHTML = `<span class="bg-emerald-600 text-white font-bold text-[10.5px] px-3 py-1 rounded-full shadow-sm">TINGKAT RINGAN</span>`;
     }
 
+    // Bounding Box
     const overlay = document.getElementById('admin-bbox-overlay');
     overlay.innerHTML = '';
-
     const detectionsContainer = document.getElementById('admin-ml-detections');
     detectionsContainer.innerHTML = '';
 
-    if (ticket.ml && ticket.ml.detections) {
+    if (ticket.ml && Array.isArray(ticket.ml.detections)) {
         ticket.ml.detections.forEach((det) => {
-            const info = ML_CLASSES[det.cls] || { label: det.cls, en: det.cls, color: '#3b82f6', severity: 'Sedang' };
+            const cls = det.cls || det.label || 'D40';
+            const info = ML_CLASSES[cls] || { label: cls, color: '#3b82f6', severity: 'Sedang' };
             
-            const box = document.createElement('div');
-            box.className = 'bbox-box';
-            box.style.borderColor = info.color;
-            box.style.top = det.box.top + '%';
-            box.style.left = det.box.left + '%';
-            box.style.width = det.box.w + '%';
-            box.style.height = det.box.h + '%';
+            if (det.box && det.box.top !== undefined) {
+                const box = document.createElement('div');
+                box.className = 'bbox-box';
+                box.style.borderColor = info.color;
+                box.style.top = det.box.top + '%';
+                box.style.left = det.box.left + '%';
+                box.style.width = det.box.w + '%';
+                box.style.height = det.box.h + '%';
 
-            const label = document.createElement('div');
-            label.className = 'bbox-label';
-            label.style.backgroundColor = info.color;
-            label.innerText = `${det.cls}: ${info.label} (${det.confidence}%)`;
-            box.appendChild(label);
-
-            overlay.appendChild(box);
+                const label = document.createElement('div');
+                label.className = 'bbox-label';
+                label.style.backgroundColor = info.color;
+                label.innerText = `${cls}: ${info.label}`;
+                box.appendChild(label);
+                overlay.appendChild(box);
+            }
 
             const card = document.createElement('div');
-            card.className = "bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs";
+            card.className = "bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between text-xs";
             card.innerHTML = `
-                <div class="flex items-center gap-2.5">
-                    <span class="w-3.5 h-3.5 rounded-md" style="background-color: ${info.color}"></span>
-                    <div>
-                        <strong class="text-slate-900 block font-bold">${det.cls} &middot; ${info.label}</strong>
-                        <span class="text-slate-400 text-[10.5px]">${info.en} &middot; Kategori: <strong>${info.severity}</strong></span>
-                    </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full" style="background-color: ${info.color}"></span>
+                    <strong class="text-slate-800">${cls} &middot; ${info.label}</strong>
                 </div>
-                <div class="text-right">
-                    <span class="text-slate-400 text-[10px] block">Confidence:</span>
-                    <strong class="font-mono text-xs font-black" style="color: ${info.color}">${det.confidence}%</strong>
-                </div>
+                <span class="font-mono font-bold text-blue-700">${det.confidence || 0}%</span>
             `;
             detectionsContainer.appendChild(card);
         });
 
         document.getElementById('admin-ml-summary-body').innerHTML = `
-            Model YOLO/RDD mendeteksi <strong>${ticket.ml.detections.length} objek kerusakan</strong> pada foto jalan ini dengan rata-rata tingkat keyakinan (confidence) <strong>${ticketAvgConfidence(ticket)}%</strong>.
+            Model mendeteksi <strong>${ticket.ml.detections.length} objek kerusakan jalan</strong>.
         `;
     }
 
-    updateWorkflowState(ticket);
-    if (typeof renderEvidenceGallery === 'function') renderEvidenceGallery(ticket);
-    renderTicketMiniAudit(ticket.number);
-}
+    renderWorkflowState(ticket);
+    renderTicketStatusHistory(ticket);
+    renderEvidenceGallery(ticket);
+    renderEvidenceUnderHandling(ticket);
 
-let isBboxVisible = true;
-function toggleBboxOverlay() {
-    const overlay = document.getElementById('admin-bbox-overlay');
-    const btn = document.getElementById('btn-toggle-bbox');
-    isBboxVisible = !isBboxVisible;
-    if (isBboxVisible) {
-        overlay.style.display = 'block';
-        btn.innerHTML = `<i class="fa-solid fa-vector-square text-purple-600"></i> <span>Sembunyikan Bounding Box</span>`;
-    } else {
-        overlay.style.display = 'none';
-        btn.innerHTML = `<i class="fa-regular fa-eye text-purple-600"></i> <span>Tampilkan Bounding Box</span>`;
-    }
-}
-
-function updateWorkflowState(ticket) {
     const delBtn = document.getElementById('btn-delete-ticket');
-    if (delBtn) { delBtn.classList.toggle('hidden', ticket.status !== 'selesai'); delBtn.classList.toggle('flex', ticket.status === 'selesai'); }
-    if (!ticket) return;
-
-    const stepPill = document.getElementById('workflow-step-pill');
-    const col1 = document.getElementById('step-col-1');
-    const col2 = document.getElementById('step-col-2');
-    const col3 = document.getElementById('step-col-3');
-
-    const icon1 = document.getElementById('step-icon-container-1');
-    const icon2 = document.getElementById('step-icon-container-2');
-    const icon3 = document.getElementById('step-icon-container-3');
-
-    const sub1 = document.getElementById('step-sub-1');
-    const sub2 = document.getElementById('step-sub-2');
-    const sub3 = document.getElementById('step-sub-3');
-
-    const hintBox = document.getElementById('workflow-hint-box');
-    const hintIcon = document.getElementById('workflow-hint-icon');
-    const hintText = document.getElementById('workflow-hint-text');
-
-    const btnAssign = document.getElementById('btn-action-assign');
-    const btnAssignText = document.getElementById('btn-action-assign-text');
-
-    const btnComplete = document.getElementById('btn-action-complete');
-    const btnCompleteText = document.getElementById('btn-action-complete-text');
-
-    const choiceRow = document.getElementById('admin-verify-choice-row');
-    const verifyBadge = document.getElementById('admin-verify-result-badge');
-    const verifyResultText = document.getElementById('admin-verify-result-text');
-    const manualBox = document.getElementById('admin-manual-severity-box');
-
-    const isMlVerified = !!(ticket.ml && ticket.ml.verified === true);
-    const isAssigned = ticket.status === 'diproses';
-    const isCompleted = ticket.status === 'selesai';
-
-    if (ticket.manualSeverity) {
-        if (verifyResultText) {
-            verifyResultText.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> <span>Diverifikasi Manual: Tingkat <strong>${ticket.manualSeverity}</strong></span>`;
-        }
-        if (verifyBadge) {
-            verifyBadge.className = "text-xs font-bold px-3 py-2.5 rounded-xl border bg-amber-50 text-amber-900 border-amber-300 flex items-center justify-between gap-2";
-            verifyBadge.classList.remove('hidden');
-        }
-        if (choiceRow) choiceRow.classList.add('hidden');
-        if (manualBox) manualBox.classList.add('hidden');
-    } else if (isMlVerified) {
-        if (verifyResultText) {
-            verifyResultText.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> <span>Hasil Deteksi ML Diverifikasi <strong>Sesuai</strong></span>`;
-        }
-        if (verifyBadge) {
-            verifyBadge.className = "text-xs font-bold px-3 py-2.5 rounded-xl border bg-emerald-50 text-emerald-900 border-emerald-300 flex items-center justify-between gap-2";
-            verifyBadge.classList.remove('hidden');
-        }
-        if (choiceRow) choiceRow.classList.add('hidden');
-        if (manualBox) manualBox.classList.add('hidden');
-    } else {
-        if (verifyBadge) verifyBadge.classList.add('hidden');
-        if (choiceRow) choiceRow.classList.remove('hidden');
-    }
-
-    if (isCompleted) {
-        if (stepPill) {
-            stepPill.innerText = "Selesai (3/3)";
-            stepPill.className = "text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
-        }
-        if (col1) col1.className = "p-2 rounded-lg border bg-emerald-50 border-emerald-300 flex flex-col items-center";
-        if (icon1) {
-            icon1.className = "w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black mb-1";
-            icon1.innerHTML = `<i class="fa-solid fa-check"></i>`;
-        }
-        if (sub1) {
-            sub1.innerText = "Diverifikasi";
-            sub1.className = "text-[9.5px] text-emerald-700 font-bold mt-0.5";
-        }
-        if (col2) col2.className = "p-2 rounded-lg border bg-emerald-50 border-emerald-300 flex flex-col items-center";
-        if (icon2) {
-            icon2.className = "w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black mb-1";
-            icon2.innerHTML = `<i class="fa-solid fa-check"></i>`;
-        }
-        if (sub2) {
-            sub2.innerText = "Sudah UPT";
-            sub2.className = "text-[9.5px] text-emerald-700 font-bold mt-0.5";
-        }
-        if (col3) col3.className = "p-2 rounded-lg border bg-emerald-50 border-emerald-300 flex flex-col items-center";
-        if (icon3) {
-            icon3.className = "w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black mb-1";
-            icon3.innerHTML = `<i class="fa-solid fa-check"></i>`;
-        }
-        if (sub3) {
-            sub3.innerText = "Rampung";
-            sub3.className = "text-[9.5px] text-emerald-700 font-bold mt-0.5";
-        }
-        if (hintBox) hintBox.className = "mt-2 text-[11px] p-2.5 rounded-lg flex items-start gap-2 bg-emerald-50 text-emerald-900 border border-emerald-200";
-        if (hintIcon) hintIcon.className = "fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0 text-xs";
-        if (hintText) hintText.innerHTML = `<strong>Pekerjaan Rampung:</strong> Perbaikan jalan telah selesai ditangani oleh UPT dan laporan resmi telah ditutup.`;
-
-        if (btnAssign) {
-            btnAssign.disabled = true;
-            btnAssign.className = "flex-1 font-bold text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 bg-slate-100 text-slate-500 border-slate-200 cursor-default pointer-events-none";
-            if (btnAssignText) btnAssignText.innerText = "✓ Sudah Ditugaskan ke UPT";
-        }
-        if (btnComplete) {
-            btnComplete.disabled = true;
-            btnComplete.className = "flex-1 font-black text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 bg-emerald-100 text-emerald-800 border-emerald-300 cursor-default pointer-events-none";
-            if (btnCompleteText) btnCompleteText.innerText = "✓ Pekerjaan Selesai";
-        }
-    } else if (isAssigned) {
-        if (stepPill) {
-            stepPill.innerText = "Langkah 3 / 3";
-            stepPill.className = "text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-300";
-        }
-        if (col1) col1.className = "p-2 rounded-lg border bg-emerald-50 border-emerald-300 flex flex-col items-center";
-        if (icon1) {
-            icon1.className = "w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black mb-1";
-            icon1.innerHTML = `<i class="fa-solid fa-check"></i>`;
-        }
-        if (sub1) {
-            sub1.innerText = "Diverifikasi";
-            sub1.className = "text-[9.5px] text-emerald-700 font-bold mt-0.5";
-        }
-        if (col2) col2.className = "p-2 rounded-lg border bg-sky-50 border-sky-300 flex flex-col items-center";
-        if (icon2) {
-            icon2.className = "w-6 h-6 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs font-black mb-1";
-            icon2.innerHTML = `<i class="fa-solid fa-check"></i>`;
-        }
-        if (sub2) {
-            sub2.innerText = "Dalam Proses";
-            sub2.className = "text-[9.5px] text-sky-700 font-bold mt-0.5";
-        }
-        if (col3) col3.className = "p-2 rounded-lg border bg-white border-emerald-500 shadow-xs flex flex-col items-center ring-2 ring-emerald-200";
-        if (icon3) {
-            icon3.className = "w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-black mb-1";
-            icon3.innerHTML = `3`;
-        }
-        if (sub3) {
-            sub3.innerText = "Siap Ditandai";
-            sub3.className = "text-[9.5px] text-emerald-600 font-black mt-0.5";
-        }
-        if (hintBox) hintBox.className = "mt-2 text-[11px] p-2.5 rounded-lg flex items-start gap-2 bg-sky-50 text-sky-900 border border-sky-200";
-        if (hintIcon) hintIcon.className = "fa-solid fa-screwdriver-wrench text-sky-600 mt-0.5 shrink-0 text-xs";
-        if (hintText) hintText.innerHTML = `<strong>Langkah 3:</strong> Perbaikan sedang dikerjakan oleh <strong>${ticket.upt || 'UPT PJJ Surabaya'}</strong>. Jika pekerjaan lapangan telah rampung, klik tombol <strong>Tandai Selesai Dikerjakan</strong>.`;
-
-        if (btnAssign) {
-            btnAssign.disabled = true;
-            btnAssign.className = "flex-1 font-bold text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 bg-sky-50 text-sky-700 border-sky-300 cursor-default pointer-events-none";
-            if (btnAssignText) btnAssignText.innerText = "✓ Sudah Ditugaskan ke UPT";
-        }
-        if (btnComplete) {
-            btnComplete.disabled = false;
-            btnComplete.className = "flex-1 font-black text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md ring-2 ring-emerald-300 ring-offset-1 cursor-pointer";
-            if (btnCompleteText) btnCompleteText.innerText = "Tandai Selesai Dikerjakan";
-        }
-    } else if (isMlVerified) {
-        if (stepPill) {
-            stepPill.innerText = "Langkah 2 / 3";
-            stepPill.className = "text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-300";
-        }
-        if (col1) col1.className = "p-2 rounded-lg border bg-emerald-50 border-emerald-300 flex flex-col items-center";
-        if (icon1) {
-            icon1.className = "w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black mb-1";
-            icon1.innerHTML = `<i class="fa-solid fa-check"></i>`;
-        }
-        if (sub1) {
-            sub1.innerText = "Diverifikasi";
-            sub1.className = "text-[9.5px] text-emerald-700 font-bold mt-0.5";
-        }
-        if (col2) col2.className = "p-2 rounded-lg border bg-white border-blue-500 shadow-xs flex flex-col items-center ring-2 ring-blue-200";
-        if (icon2) {
-            icon2.className = "w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-black mb-1";
-            icon2.innerHTML = `2`;
-        }
-        if (sub2) {
-            sub2.innerText = "Siap Ditugaskan";
-            sub2.className = "text-[9.5px] text-blue-600 font-black mt-0.5";
-        }
-        if (col3) col3.className = "p-2 rounded-lg border bg-slate-100 border-slate-200 opacity-50 flex flex-col items-center";
-        if (icon3) {
-            icon3.className = "w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-black mb-1";
-            icon3.innerHTML = `3`;
-        }
-        if (sub3) {
-            sub3.innerText = "Menunggu UPT";
-            sub3.className = "text-[9.5px] text-slate-400 mt-0.5";
-        }
-        if (hintBox) hintBox.className = "mt-2 text-[11px] p-2.5 rounded-lg flex items-start gap-2 bg-blue-50 text-blue-900 border border-blue-200";
-        if (hintIcon) hintIcon.className = "fa-solid fa-arrow-right text-blue-600 mt-0.5 shrink-0 text-xs";
-        if (hintText) hintText.innerHTML = `<strong>Langkah 2:</strong> Keputusan model ML telah terverifikasi! Silakan klik <strong>Tugaskan ke UPT (Diproses)</strong> untuk mendisposisikan perbaikan ke tim lapangan. Tombol <em>Tandai Selesai</em> masih terkunci hingga status diproses.`;
-
-        if (btnAssign) {
-            btnAssign.disabled = false;
-            btnAssign.className = "flex-1 font-black text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white shadow-md ring-2 ring-blue-300 ring-offset-1 cursor-pointer";
-            if (btnAssignText) btnAssignText.innerText = "Tugaskan ke UPT (Diproses)";
-        }
-        if (btnComplete) {
-            btnComplete.disabled = true;
-            btnComplete.className = "flex-1 font-bold text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200";
-            if (btnCompleteText) btnCompleteText.innerText = "Tandai Selesai Dikerjakan";
-        }
-    } else {
-        if (stepPill) {
-            stepPill.innerText = "Langkah 1 / 3";
-            stepPill.className = "text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300";
-        }
-        if (col1) col1.className = "p-2 rounded-lg border bg-white border-amber-500 shadow-xs flex flex-col items-center ring-2 ring-amber-200";
-        if (icon1) {
-            icon1.className = "w-6 h-6 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-black mb-1";
-            icon1.innerHTML = `1`;
-        }
-        if (sub1) {
-            sub1.innerText = "Wajib Pertama";
-            sub1.className = "text-[9.5px] text-amber-700 font-bold mt-0.5";
-        }
-        if (col2) col2.className = "p-2 rounded-lg border bg-slate-100 border-slate-200 opacity-50 flex flex-col items-center";
-        if (icon2) {
-            icon2.className = "w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-black mb-1";
-            icon2.innerHTML = `2`;
-        }
-        if (sub2) {
-            sub2.innerText = "Terkunci";
-            sub2.className = "text-[9.5px] text-slate-400 mt-0.5";
-        }
-        if (col3) col3.className = "p-2 rounded-lg border bg-slate-100 border-slate-200 opacity-50 flex flex-col items-center";
-        if (icon3) {
-            icon3.className = "w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-black mb-1";
-            icon3.innerHTML = `3`;
-        }
-        if (sub3) {
-            sub3.innerText = "Terkunci";
-            sub3.className = "text-[9.5px] text-slate-400 mt-0.5";
-        }
-        if (hintBox) hintBox.className = "mt-2 text-[11px] p-2.5 rounded-lg flex items-start gap-2 bg-amber-50 text-amber-900 border border-amber-200";
-        if (hintIcon) hintIcon.className = "fa-solid fa-circle-exclamation text-amber-600 mt-0.5 shrink-0 text-xs";
-        if (hintText) hintText.innerHTML = `<strong>Langkah 1:</strong> Petugas <strong>wajib memverifikasi</strong> keputusan ML terlebih dahulu (Pilih <em>Hasil Sesuai</em> atau <em>Tidak Sesuai</em>). Tombol <strong>Tugaskan ke UPT</strong> dan <strong>Tandai Selesai</strong> terkunci hingga verifikasi selesai.`;
-
-        if (btnAssign) {
-            btnAssign.disabled = true;
-            btnAssign.className = "flex-1 font-bold text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200";
-            if (btnAssignText) btnAssignText.innerText = "Tugaskan ke UPT (Diproses)";
-        }
-        if (btnComplete) {
-            btnComplete.disabled = true;
-            btnComplete.className = "flex-1 font-bold text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200";
-            if (btnCompleteText) btnCompleteText.innerText = "Tandai Selesai Dikerjakan";
-        }
+    if (delBtn) {
+        const canDelete = ticket.status === 'selesai';
+        delBtn.classList.toggle('hidden', !canDelete);
+        delBtn.classList.toggle('flex', canDelete);
     }
 }
 
-function adminVerifyMl(isCorrect) {
-    const ticket = allTickets.find(t => t.number === currentAdminTicketId);
-    if (!ticket) return;
+// Render status foto bukti di dalam kotak penanganan Form 2
+function renderEvidenceUnderHandling(ticket) {
+    const statusLabel = document.getElementById('evidence-upload-status');
+    const previewBox = document.getElementById('evidence-preview-box');
+    const previewThumb = document.getElementById('evidence-preview-thumb');
+    const previewTime = document.getElementById('evidence-preview-time');
+    const btnUploadTxt = document.getElementById('btn-ev-upload-txt');
 
-    const manualBox = document.getElementById('admin-manual-severity-box');
+    const statusSelect = document.getElementById('admin-status-select');
+    const curStatus = statusSelect ? statusSelect.value : 'diterima';
 
-    if (isCorrect) {
-        if (!ticket.ml) ticket.ml = {};
-        ticket.ml.verified = true;
-        delete ticket.manualSeverity;
-        if (manualBox) manualBox.classList.add('hidden');
+    const staged = ticket.stagedEvidence;
+    const committed = ticket.evidence && ticket.evidence[curStatus];
 
-        addAuditLog('Verifikasi ML (Sesuai)', (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI'), ticket.number, `Petugas menyetujui hasil inferensi model YOLO/RDD (${ticketOverallSeverity(ticket)})`, 'emerald');
-        showToast('Hasil analisis ML diverifikasi SESUAI. Tombol penugasan UPT kini aktif!');
+    if (staged) {
+        if (statusLabel) {
+            statusLabel.innerText = 'Foto Siap Disimpan';
+            statusLabel.className = 'text-[10px] text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200';
+        }
+        if (previewBox) previewBox.classList.remove('hidden');
+        if (previewThumb) previewThumb.src = staged.img;
+        if (previewTime) previewTime.innerText = formatFullTimestamp(staged.at);
+        if (btnUploadTxt) btnUploadTxt.innerText = 'Ganti Foto Bukti';
+    } else if (committed) {
+        if (statusLabel) {
+            statusLabel.innerText = 'Foto Tersimpan';
+            statusLabel.className = 'text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200';
+        }
+        if (previewBox) previewBox.classList.remove('hidden');
+        if (previewThumb) previewThumb.src = committed.img;
+        if (previewTime) previewTime.innerText = formatFullTimestamp(committed.at);
+        if (btnUploadTxt) btnUploadTxt.innerText = 'Perbarui Foto Bukti';
     } else {
-        if (!ticket.ml) ticket.ml = {};
-        ticket.ml.verified = false;
-        if (manualBox) manualBox.classList.remove('hidden');
-
-        addAuditLog('Verifikasi ML (Ditolak)', (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI'), ticket.number, 'Hasil analisis ML dinilai tidak sesuai. Membuka formulir koreksi keparahan manual.', 'rose');
-        showToast('Hasil ML dinilai tidak sesuai. Harap pilih tingkat keparahan manual lalu klik Simpan Koreksi.');
+        if (statusLabel) {
+            statusLabel.innerText = 'Belum ada foto';
+            statusLabel.className = 'text-[10px] text-slate-500 font-semibold';
+        }
+        if (previewBox) previewBox.classList.add('hidden');
+        if (btnUploadTxt) btnUploadTxt.innerText = 'Ambil / Unggah Foto Bukti';
     }
 
-    updateWorkflowState(ticket);
-    renderAdminList();
-    saveStorage();
+    onHandlingStatusChange();
 }
 
-function adminSaveManualSeverity() {
+function onHandlingStatusChange() {
+    const statusSelect = document.getElementById('admin-status-select');
+    const mandatoryTag = document.getElementById('evidence-mandatory-tag');
+    if (!statusSelect || !mandatoryTag) return;
+
+    const val = statusSelect.value;
+    // Wajib ada foto bukti jika status 'diproses' (Ditugaskan ke UPT) atau 'selesai'
+    mandatoryTag.classList.toggle('hidden', val === 'diterima');
+
     const ticket = allTickets.find(t => t.number === currentAdminTicketId);
-    if (!ticket) return;
+    if (ticket && !ticket.stagedEvidence) {
+        // Refresh preview box jika beralih antara diproses / selesai
+        const statusLabel = document.getElementById('evidence-upload-status');
+        const previewBox = document.getElementById('evidence-preview-box');
+        const previewThumb = document.getElementById('evidence-preview-thumb');
+        const previewTime = document.getElementById('evidence-preview-time');
+        const btnUploadTxt = document.getElementById('btn-ev-upload-txt');
 
-    const select = document.getElementById('admin-manual-severity-select');
-    ticket.manualSeverity = select ? select.value : 'Sedang';
-    if (!ticket.ml) ticket.ml = {};
-    ticket.ml.verified = true;
-
-    addAuditLog('Koreksi Manual Keparahan', (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI'), ticket.number, `Tingkat keparahan ditetapkan secara manual menjadi: ${ticket.manualSeverity}`, 'amber');
-
-    const priorityBadge = document.getElementById('admin-detail-priority-badge');
-    if (priorityBadge) {
-        if (ticket.manualSeverity === 'Berat') {
-            priorityBadge.innerHTML = `<span class="bg-rose-600 text-white font-black text-[10.5px] px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><i class="fa-solid fa-bolt text-amber-300"></i> PRIORITAS BERAT (KOREKSI MANUAL)</span>`;
-        } else if (ticket.manualSeverity === 'Sedang') {
-            priorityBadge.innerHTML = `<span class="bg-amber-500 text-white font-bold text-[10.5px] px-3 py-1 rounded-full shadow-sm">TINGKAT SEDANG (KOREKSI MANUAL)</span>`;
+        const committed = ticket.evidence && ticket.evidence[val];
+        if (committed) {
+            if (statusLabel) {
+                statusLabel.innerText = 'Foto Tersimpan';
+                statusLabel.className = 'text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200';
+            }
+            if (previewBox) previewBox.classList.remove('hidden');
+            if (previewThumb) previewThumb.src = committed.img;
+            if (previewTime) previewTime.innerText = formatFullTimestamp(committed.at);
+            if (btnUploadTxt) btnUploadTxt.innerText = 'Perbarui Foto Bukti';
         } else {
-            priorityBadge.innerHTML = `<span class="bg-emerald-600 text-white font-bold text-[10.5px] px-3 py-1 rounded-full shadow-sm">TINGKAT RINGAN (KOREKSI MANUAL)</span>`;
+            if (statusLabel) {
+                statusLabel.innerText = 'Belum ada foto';
+                statusLabel.className = 'text-[10px] text-slate-500 font-semibold';
+            }
+            if (previewBox) previewBox.classList.add('hidden');
+            if (btnUploadTxt) btnUploadTxt.innerText = 'Ambil / Unggah Foto Bukti';
         }
     }
-
-    showToast(`Tingkat keparahan disimpan: ${ticket.manualSeverity}. Tombol penugasan UPT kini aktif!`);
-    updateWorkflowState(ticket);
-    renderAdminList();
-    saveStorage();
 }
 
-function adminResetVerification() {
+// ============================================================================
+// LOGIKA FORM VALIDASI AWAL, TINGKAT KERUSAKAN, & STATUS PENANGANAN
+// ============================================================================
+
+function adminSetInitialValidation(isValid) {
     const ticket = allTickets.find(t => t.number === currentAdminTicketId);
     if (!ticket) return;
 
-    if (ticket.status === 'selesai') {
-        showToast('Laporan yang telah selesai tidak dapat diubah verifikasinya.', 'info');
-        return;
-    }
-
-    if (!ticket.ml) ticket.ml = {};
-    ticket.ml.verified = false;
-    delete ticket.manualSeverity;
-
-    const choiceRow = document.getElementById('admin-verify-choice-row');
-    const verifyBadge = document.getElementById('admin-verify-result-badge');
-    const manualBox = document.getElementById('admin-manual-severity-box');
-
-    if (choiceRow) choiceRow.classList.remove('hidden');
-    if (verifyBadge) verifyBadge.classList.add('hidden');
-    if (manualBox) manualBox.classList.add('hidden');
-
-    addAuditLog('Reset Verifikasi ML', (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI'), ticket.number, 'Petugas mereset keputusan verifikasi ML untuk dievaluasi ulang', 'amber');
-    showToast('Keputusan verifikasi ML direset. Silakan verifikasi ulang.');
-
-    updateWorkflowState(ticket);
-    renderAdminList();
-    saveStorage();
-}
-
-function handleAssignUptAction() {
-    const ticket = allTickets.find(t => t.number === currentAdminTicketId);
-    if (!ticket) return;
-
-    if (!ticket.ml || !ticket.ml.verified) {
-        showToast('⚠️ Lakukan verifikasi keputusan ML terlebih dahulu (Pilih Sesuai atau Koreksi)!');
-        return;
-    }
-
-    if (ticket.status === 'diproses') {
-        showToast('Laporan ini sudah ditugaskan ke UPT dan sedang dalam proses perbaikan.');
-        return;
-    }
-
-    if (ticket.status === 'selesai') {
-        showToast('Laporan ini sudah selesai diperbaiki.');
-        return;
-    }
-
-    if (typeof openEvidenceModal === 'function') {
-        openEvidenceModal('diproses');
+    if (!isValid) {
+        document.getElementById('box-reject-reason').classList.remove('hidden');
+        document.getElementById('valid-workflow-wrapper').classList.add('hidden');
+        document.getElementById('reject-notes').focus();
     } else {
-        adminSetStatus('diproses');
+        const actorName = (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI');
+        document.getElementById('box-reject-reason').classList.add('hidden');
+        ticket.isValid = true;
+        ticket.ml = ticket.ml || {};
+        ticket.ml.verified = true;
+        if (ticket.status === 'ditolak') ticket.status = 'diterima';
+
+        addStatusHistory(ticket, 'Laporan Divalidasi (Valid)', actorName, 'Foto kerusakan jalan terbukti valid dan jelas. Lolos ke penanganan teknis.');
+        addAuditLog('Validasi Laporan (Valid)', actorName, ticket.number, 'Laporan dinyatakan valid secara fisik.', 'emerald');
+
+        // BUKA FORM 1 (PENYESUAIAN TINGKAT KEPARAHAN) SAJA SECARA BERTAHAP
+        const validWrapper = document.getElementById('valid-workflow-wrapper');
+        const boxSeverity = document.getElementById('box-severity-step');
+        const boxHandling = document.getElementById('box-handling-step');
+        
+        validWrapper.classList.remove('hidden');
+        boxSeverity.classList.remove('hidden');
+        boxHandling.classList.add('hidden'); // Form 2 disembunyikan sampai tombol simpan kerusakan diklik
+
+        saveStorage();
+        renderAdminDetail(ticket);
+        showToast('✓ Laporan VALID. Silakan sesuaikan tingkat keparahan lalu klik Simpan Kerusakan.');
     }
 }
 
-function handleCompleteAction() {
+function cancelRejectValidation() {
+    document.getElementById('box-reject-reason').classList.add('hidden');
+}
+
+function submitRejectReport() {
+    const ticket = allTickets.find(t => t.number === currentAdminTicketId);
+    const notes = document.getElementById('reject-notes').value.trim();
+    if (!ticket) return;
+
+    if (!notes) {
+        showToast('⚠️ Berikan keterangan/alasan penolakan laporan terlebih dahulu!');
+        return;
+    }
+
+    const actorName = (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI');
+    ticket.isValid = false;
+    ticket.status = 'ditolak'; // STATUS LANGSUNG BERUBAH MENJADI DITOLAK
+    ticket.rejectNotes = notes;
+
+    addStatusHistory(ticket, 'Laporan Ditolak', actorName, `Alasan penolakan: ${notes}`);
+    addAuditLog('Penolakan Laporan', actorName, ticket.number, `Laporan ditolak: ${notes}`, 'rose');
+
+    document.getElementById('box-reject-reason').classList.add('hidden');
+    saveStorage();
+    updateDashboardMetrics();
+    renderStatsQueueTable();
+    renderAdminList();
+    renderAdminDetail(ticket);
+    showToast('Laporan ditolak dan status berhasil diubah menjadi Ditolak.');
+}
+
+// Tahap 1 Valid: Simpan tingkat kerusakan/bobot (LANGSUNG BUKA FORM 2 TANPA RESET)
+function adminSaveSeverityStep(e) {
+    if (e && e.preventDefault) e.preventDefault();
+
     const ticket = allTickets.find(t => t.number === currentAdminTicketId);
     if (!ticket) return;
 
-    if (!ticket.ml || !ticket.ml.verified) {
-        showToast('⚠️ Lakukan verifikasi keputusan ML terlebih dahulu sebelum menandai selesai!');
-        return;
-    }
+    const sevSelect = document.getElementById('admin-manual-severity-select');
+    const newSev = sevSelect ? sevSelect.value : 'Sedang';
 
-    if (ticket.status !== 'diproses') {
-        if (ticket.status === 'selesai') {
-            showToast('Laporan ini sudah selesai dikerjakan.');
-            return;
-        }
-        showToast('⚠️ Laporan harus ditugaskan ke UPT (Diproses) terlebih dahulu sebelum dapat diselesaikan!');
-        return;
-    }
+    const actorName = (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI');
+    ticket.manualSeverity = newSev;
+    ticket.severitySaved = true;
 
-    if (typeof openEvidenceModal === 'function') {
-        openEvidenceModal('selesai');
-    } else {
-        adminSetStatus('selesai');
+    addStatusHistory(ticket, `Tingkat Kerusakan Disesuaikan: ${newSev}`, actorName, `Bobot/tingkat keparahan kerusakan ditetapkan ke ${newSev}.`);
+    addAuditLog(`Tingkat Kerusakan`, actorName, ticket.number, `Prioritas/keparahan ditetapkan: ${newSev}`, 'amber');
+
+    saveStorage();
+
+    // LANGSUNG BUKA FORM 2 (STATUS PENANGANAN & UPLOAD BUKTI)
+    const boxHandlingStep = document.getElementById('box-handling-step');
+    const severitySavedPill = document.getElementById('severity-saved-pill');
+
+    if (boxHandlingStep) boxHandlingStep.classList.remove('hidden');
+    if (severitySavedPill) severitySavedPill.classList.remove('hidden');
+
+    renderAdminDetail(ticket);
+    showToast(`✓ Tingkat kerusakan disimpan (${newSev}). Silakan pilih status penanganan.`);
+
+    if (boxHandlingStep) {
+        boxHandlingStep.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 }
 
-function adminSetStatus(newStatus) {
+// Tahap 2 Valid: Simpan status penanganan & foto bukti (HANYA DISIMPAN SAAT TOMBOL INI DIKLIK)
+function adminSubmitHandlingDecision(e) {
+    if (e && e.preventDefault) e.preventDefault();
+
     const ticket = allTickets.find(t => t.number === currentAdminTicketId);
     if (!ticket) return;
+
+    const statusSelect = document.getElementById('admin-status-select');
+    const techNotes = document.getElementById('admin-technical-notes');
+    const newStatus = statusSelect ? statusSelect.value : 'diterima';
+    const notes = techNotes ? techNotes.value.trim() : '';
+
+    if (!ticket.evidence) ticket.evidence = {};
+
+    const hasStaged = !!ticket.stagedEvidence;
+    const hasCommittedForPhase = !!(ticket.evidence && ticket.evidence[newStatus]);
+    const hasEvidence = hasStaged || hasCommittedForPhase;
+
+    // VALIDASI WAJIB: Jika status 'diproses' atau 'selesai', wajib ada foto bukti lapangan
+    if ((newStatus === 'diproses' || newStatus === 'selesai') && !hasEvidence) {
+        const labelReq = newStatus === 'diproses' ? 'Ditugaskan ke UPT' : 'Selesai';
+        showToast(`⚠️ Wajib mengunggah/mengambil foto bukti lapangan untuk status ${labelReq}!`);
+        return;
+    }
+
+    const actorName = (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI');
+
+    // Eksekusi foto yang sedang disiapkan (staged) menjadi bukti resmi untuk fase status ini
+    if (hasStaged) {
+        const phaseName = (newStatus === 'selesai') ? 'selesai' : ((newStatus === 'diproses') ? 'diproses' : 'lapangan');
+        ticket.evidence[phaseName] = {
+            img: ticket.stagedEvidence.img,
+            at: ticket.stagedEvidence.at || Date.now(),
+            by: actorName,
+            phase: phaseName
+        };
+        delete ticket.stagedEvidence;
+    }
 
     ticket.status = newStatus;
-    if (newStatus === 'selesai') ticket.completedDate = new Date();
+    ticket.technicalNotes = notes;
+    if (newStatus === 'selesai') ticket.completedDate = new Date().toISOString();
 
-    addAuditLog(`Pembaruan Status (${newStatus.toUpperCase()})`, (typeof officerProfile !== 'undefined' ? officerProfile.name : 'Petugas TI'), ticket.number, `Status penanganan diubah menjadi ${newStatus.toUpperCase()}`, newStatus === 'selesai' ? 'emerald' : 'blue');
+    const catText = notes ? ` Catatan UPT: "${notes}"` : '';
+    const evText = hasEvidence ? ` [Foto Bukti Terlampir]` : '';
+    const labelStatus = newStatus === 'selesai' ? 'Pekerjaan Selesai Diperbaiki' : (newStatus === 'diproses' ? 'Ditugaskan ke UPT (Diproses)' : 'Status: Diterima');
 
-    showToast(`Status laporan diperbarui: ${newStatus.toUpperCase()}`);
-    updateWorkflowState(ticket);
-    renderAdminList();
+    addStatusHistory(ticket, labelStatus, actorName, `${labelStatus}.${catText}${evText}`);
+    addAuditLog(`Pembaruan Status (${newStatus.toUpperCase()})`, actorName, ticket.number, `Status: ${newStatus}.${catText}`, newStatus === 'selesai' ? 'emerald' : 'blue');
+
     saveStorage();
+    updateDashboardMetrics();
+    renderStatsQueueTable();
+    renderAdminList();
+    renderAdminDetail(ticket);
+
+    showToast(`✓ Status berhasil diperbarui menjadi ${newStatus.toUpperCase()}!`);
 }
+
+function addStatusHistory(ticket, statusLabel, actor, notes) {
+    if (!ticket.statusHistory) ticket.statusHistory = [];
+    ticket.statusHistory.unshift({
+        status: statusLabel,
+        actor: actor || 'Petugas TI',
+        timestamp: formatFullTimestamp(new Date()),
+        notes: notes || '-'
+    });
+}
+
+function renderTicketStatusHistory(ticket) {
+    const container = document.getElementById('admin-ticket-status-history');
+    if (!container) return;
+
+    const history = ticket.statusHistory || [];
+    if (history.length === 0) {
+        container.innerHTML = `<p class="text-slate-400 text-xs">Belum ada riwayat pengerjaan tercatat.</p>`;
+        return;
+    }
+
+    container.innerHTML = history.map((h, i) => `
+        <div class="relative pl-5 pb-3 border-l-2 ${i === 0 ? 'border-blue-600' : 'border-slate-200'} last:pb-0">
+            <span class="absolute -left-[5px] top-0.5 w-2 h-2 rounded-full ${i === 0 ? 'bg-blue-600 ring-2 ring-blue-200' : 'bg-slate-300'}"></span>
+            <div class="flex items-center justify-between">
+                <strong class="text-slate-900 font-extrabold text-xs">${h.status}</strong>
+                <span class="text-[10px] text-slate-400 font-mono">${h.timestamp}</span>
+            </div>
+            <p class="text-[11.5px] text-slate-600 mt-0.5 leading-relaxed bg-slate-50 p-2 rounded-xl border border-slate-100">
+                ${h.notes}
+            </p>
+            <span class="text-[9.5px] text-slate-400 block mt-1"><i class="fa-solid fa-user text-[8px] mr-1"></i>Oleh: ${h.actor}</span>
+        </div>
+    `).join('');
+}
+
+function renderWorkflowState(ticket) {
+    const valPill = document.getElementById('initial-validation-pill');
+    const validWrapper = document.getElementById('valid-workflow-wrapper');
+    const sevSelect = document.getElementById('admin-manual-severity-select');
+    const statusSelect = document.getElementById('admin-status-select');
+    const techNotes = document.getElementById('admin-technical-notes');
+    const boxHandlingStep = document.getElementById('box-handling-step');
+    const severitySavedPill = document.getElementById('severity-saved-pill');
+
+    if (ticket.status === 'ditolak') {
+        if (valPill) {
+            valPill.innerText = "Ditolak (Tidak Valid)";
+            valPill.className = "text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300";
+        }
+        if (validWrapper) validWrapper.classList.add('hidden');
+        return;
+    }
+
+    if (ticket.isValid !== true) {
+        if (valPill) {
+            valPill.innerText = "Menunggu Validasi";
+            valPill.className = "text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200";
+        }
+        if (validWrapper) validWrapper.classList.add('hidden');
+        return;
+    }
+
+    if (valPill) {
+        valPill.innerText = "Laporan Valid";
+        valPill.className = "text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+    }
+
+    if (validWrapper) {
+        validWrapper.classList.remove('hidden');
+        if (sevSelect) sevSelect.value = ticketOverallSeverity(ticket);
+        if (statusSelect) statusSelect.value = ticket.status || 'diterima';
+        if (techNotes) techNotes.value = ticket.technicalNotes || '';
+
+        const isSeveritySaved = !!ticket.severitySaved || ticket.status === 'diproses' || ticket.status === 'selesai';
+        if (boxHandlingStep) boxHandlingStep.classList.toggle('hidden', !isSeveritySaved);
+        if (severitySavedPill) severitySavedPill.classList.toggle('hidden', !isSeveritySaved);
+    }
+}
+
+// ============================================================================
+// MODAL BUKTI LAPANGAN (HANYA MENYIAPKAN FOTO - TIDAK LANGSUNG MENYIMPAN STATUS)
+// ============================================================================
+
+let evidenceStream = null;
+let currentEvidenceImage = null;
+
+function openEvidenceModal() {
+    const ticket = allTickets.find(t => t.number === currentAdminTicketId);
+    if (!ticket) return;
+    currentEvidenceImage = null;
+
+    const modal = document.getElementById('evidence-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+
+    const infoTicket = document.getElementById('ev-info-ticket');
+    const infoUpt = document.getElementById('ev-info-upt');
+    const infoGps = document.getElementById('ev-info-gps');
+    const btnConfirm = document.getElementById('ev-btn-confirm');
+
+    if (infoTicket) infoTicket.innerText = ticket.number;
+    if (infoUpt) infoUpt.innerText = ticket.upt || 'UPT PJJ Surabaya';
+    const lat = ticket.coords ? ticket.coords.lat : ticket.lat;
+    const lng = ticket.coords ? ticket.coords.lng : ticket.lng;
+    if (infoGps) infoGps.innerText = (lat && lng) ? `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}` : '-';
+
+    if (btnConfirm) {
+        btnConfirm.disabled = true;
+        btnConfirm.innerText = 'Pilih Foto Bukti Ini';
+    }
+
+    resetEvidenceUI();
+}
+
+function closeEvidenceModal() {
+    stopEvidenceCamera();
+    const modal = document.getElementById('evidence-modal');
+    if (modal) modal.classList.add('hidden');
+    currentEvidenceImage = null;
+}
+
+function resetEvidenceUI() {
+    const video = document.getElementById('ev-video');
+    const preview = document.getElementById('ev-preview');
+    const placeholder = document.getElementById('ev-placeholder');
+    const btnStart = document.getElementById('ev-btn-start');
+    const btnShoot = document.getElementById('ev-btn-shoot');
+    const btnRetake = document.getElementById('ev-btn-retake');
+    const btnConfirm = document.getElementById('ev-btn-confirm');
+
+    if (video) { video.classList.add('hidden'); video.srcObject = null; }
+    if (preview) { preview.classList.add('hidden'); preview.src = ''; }
+    if (placeholder) placeholder.classList.remove('hidden');
+    if (btnStart) btnStart.classList.remove('hidden');
+    if (btnShoot) btnShoot.classList.add('hidden');
+    if (btnRetake) btnRetake.classList.add('hidden');
+    if (btnConfirm) btnConfirm.disabled = true;
+}
+
+async function startEvidenceCamera() {
+    const video = document.getElementById('ev-video');
+    const placeholder = document.getElementById('ev-placeholder');
+    const btnStart = document.getElementById('ev-btn-start');
+    const btnShoot = document.getElementById('ev-btn-shoot');
+    const camMsg = document.getElementById('ev-cam-msg');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (camMsg) camMsg.innerText = 'Kamera tidak didukung pada browser ini. Silakan gunakan tombol Unggah File.';
+        return;
+    }
+
+    try {
+        stopEvidenceCamera();
+        evidenceStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        if (video) {
+            video.srcObject = evidenceStream;
+            video.classList.remove('hidden');
+        }
+        if (placeholder) placeholder.classList.add('hidden');
+        if (btnStart) btnStart.classList.add('hidden');
+        if (btnShoot) btnShoot.classList.remove('hidden');
+    } catch (err) {
+        if (camMsg) camMsg.innerText = 'Izin kamera ditolak atau sedang digunakan aplikasi lain.';
+    }
+}
+
+function stopEvidenceCamera() {
+    if (evidenceStream) {
+        evidenceStream.getTracks().forEach(t => t.stop());
+        evidenceStream = null;
+    }
+}
+
+function captureEvidence() {
+    const video = document.getElementById('ev-video');
+    const canvas = document.getElementById('ev-canvas');
+    const preview = document.getElementById('ev-preview');
+    const btnShoot = document.getElementById('ev-btn-shoot');
+    const btnRetake = document.getElementById('ev-btn-retake');
+    const btnConfirm = document.getElementById('ev-btn-confirm');
+
+    if (!video || !video.videoWidth) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+
+    stampEvidenceWatermark(canvas);
+    currentEvidenceImage = canvas.toDataURL('image/jpeg', 0.85);
+    stopEvidenceCamera();
+
+    if (video) video.classList.add('hidden');
+    if (preview) {
+        preview.src = currentEvidenceImage;
+        preview.classList.remove('hidden');
+    }
+    if (btnShoot) btnShoot.classList.add('hidden');
+    if (btnRetake) btnRetake.classList.remove('hidden');
+    if (btnConfirm) btnConfirm.disabled = false;
+}
+
+function retakeEvidence() {
+    currentEvidenceImage = null;
+    resetEvidenceUI();
+    startEvidenceCamera();
+}
+
+function uploadEvidence(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.getElementById('ev-canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+
+            stampEvidenceWatermark(canvas);
+            currentEvidenceImage = canvas.toDataURL('image/jpeg', 0.85);
+
+            stopEvidenceCamera();
+            const video = document.getElementById('ev-video');
+            const preview = document.getElementById('ev-preview');
+            const placeholder = document.getElementById('ev-placeholder');
+            const btnStart = document.getElementById('ev-btn-start');
+            const btnShoot = document.getElementById('ev-btn-shoot');
+            const btnRetake = document.getElementById('ev-btn-retake');
+            const btnConfirm = document.getElementById('ev-btn-confirm');
+
+            if (video) video.classList.add('hidden');
+            if (placeholder) placeholder.classList.add('hidden');
+            if (preview) { preview.src = currentEvidenceImage; preview.classList.remove('hidden'); }
+            if (btnStart) btnStart.classList.add('hidden');
+            if (btnShoot) btnShoot.classList.add('hidden');
+            if (btnRetake) btnRetake.classList.remove('hidden');
+            if (btnConfirm) btnConfirm.disabled = false;
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function useSampleEvidence() {
+    const canvas = document.getElementById('ev-canvas');
+    canvas.width = 800;
+    canvas.height = 600;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 0, 800, 600);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('DOKUMENTASI BUKTI PENANGANAN LAPANGAN UPT', 400, 300);
+
+    stampEvidenceWatermark(canvas);
+    currentEvidenceImage = canvas.toDataURL('image/jpeg', 0.85);
+
+    stopEvidenceCamera();
+    const video = document.getElementById('ev-video');
+    const preview = document.getElementById('ev-preview');
+    const placeholder = document.getElementById('ev-placeholder');
+    const btnStart = document.getElementById('ev-btn-start');
+    const btnShoot = document.getElementById('ev-btn-shoot');
+    const btnRetake = document.getElementById('ev-btn-retake');
+    const btnConfirm = document.getElementById('ev-btn-confirm');
+
+    if (video) video.classList.add('hidden');
+    if (placeholder) placeholder.classList.add('hidden');
+    if (preview) { preview.src = currentEvidenceImage; preview.classList.remove('hidden'); }
+    if (btnStart) btnStart.classList.add('hidden');
+    if (btnShoot) btnShoot.classList.add('hidden');
+    if (btnRetake) btnRetake.classList.remove('hidden');
+    if (btnConfirm) btnConfirm.disabled = false;
+}
+
+function stampEvidenceWatermark(canvas) {
+    const ticket = allTickets.find(t => t.number === currentAdminTicketId);
+    const ctx = canvas.getContext('2d');
+    const fs = Math.max(14, Math.round(canvas.width / 45));
+    const lines = [
+        `STATUS BUKTI LAPANGAN PU BINA MARGA`,
+        `TIKET: ${ticket ? ticket.number : '-'} | UPT: ${ticket ? (ticket.upt || 'UPT Surabaya') : '-'}`,
+        `WAKTU: ${formatFullTimestamp(new Date())}`
+    ];
+    const bh = fs * (lines.length * 1.35 + 1);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+    ctx.fillRect(0, canvas.height - bh, canvas.width, bh);
+    ctx.font = `bold ${fs}px monospace`;
+    ctx.fillStyle = '#38bdf8';
+    lines.forEach((l, i) => {
+        ctx.fillText(l, 14, canvas.height - bh + (fs * 1.35 * (i + 1)) - (fs * 0.2));
+    });
+}
+
+// Konfirmasi di modal: HANYA MENYIAPKAN FOTO (TIDAK LANGSUNG SIMPAN STATUS TIKET)
+function confirmEvidence() {
+    if (!currentEvidenceImage) {
+        showToast('⚠️ Belum ada foto bukti lapangan!');
+        return;
+    }
+    const ticket = allTickets.find(t => t.number === currentAdminTicketId);
+    if (!ticket) return;
+
+    ticket.stagedEvidence = {
+        img: currentEvidenceImage,
+        at: Date.now()
+    };
+
+    closeEvidenceModal();
+    renderEvidenceUnderHandling(ticket);
+    showToast('✓ Foto bukti lapangan dipilih. Klik "Simpan & Perbarui Status" untuk memproses.');
+}
+
+// ============================================================================
+// GALERI RESMI 3 TAHAPAN DOKUMENTASI FISIK
+// ============================================================================
+
+function renderEvidenceGallery(ticket) {
+    const gallery = document.getElementById('admin-evidence-gallery');
+    const countPill = document.getElementById('evidence-count-pill');
+    if (!gallery) return;
+
+    const stages = [
+        {
+            key: 'laporan',
+            title: '1. Laporan Warga',
+            img: ticket.photo,
+            badge: 'Laporan Warga',
+            uploaded: !!ticket.photo
+        },
+        {
+            key: 'diproses',
+            title: '2. Bukti UPT Lapangan',
+            img: (ticket.evidence && ticket.evidence.diproses) ? ticket.evidence.diproses.img : null,
+            badge: 'Diproses UPT',
+            uploaded: !!(ticket.evidence && ticket.evidence.diproses)
+        },
+        {
+            key: 'selesai',
+            title: '3. Bukti Selesai Kerja',
+            img: (ticket.evidence && ticket.evidence.selesai) ? ticket.evidence.selesai.img : null,
+            badge: 'Selesai',
+            uploaded: !!(ticket.evidence && ticket.evidence.selesai)
+        }
+    ];
+
+    const countUploaded = stages.filter(s => s.uploaded).length;
+    if (countPill) countPill.innerText = `${countUploaded}/3`;
+
+    gallery.innerHTML = stages.map(s => {
+        if (s.uploaded) {
+            return `
+                <div class="relative rounded-xl overflow-hidden border border-slate-200 aspect-square group bg-slate-900 shadow-xs">
+                    <img src="${s.img}" class="w-full h-full object-cover group-hover:scale-105 transition" alt="${s.title}">
+                    <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-1.5 text-center">
+                        <span class="text-[9px] font-bold text-white block truncate">${s.title}</span>
+                    </div>
+                    <span class="absolute top-1 left-1 bg-black/60 text-emerald-300 text-[8px] font-bold px-1.5 py-0.2 rounded border border-emerald-400/40">✓ ${s.badge}</span>
+                </div>
+            `;
+        } else {
+            return `
+                <div class="relative rounded-xl overflow-hidden border-2 border-dashed border-slate-200 aspect-square bg-slate-50 flex flex-col items-center justify-center p-2 text-center text-slate-400">
+                    <i class="fa-regular fa-image text-xl mb-1 text-slate-300"></i>
+                    <span class="text-[9px] font-bold text-slate-500 block leading-tight">${s.title}</span>
+                    <span class="text-[8px] text-slate-400 block mt-0.5">Belum ada foto</span>
+                </div>
+            `;
+        }
+    }).join('');
+}
+
+// ============================================================================
+// AUDIT LOG & UTILITY
+// ============================================================================
 
 function addAuditLog(action, actor, ticketNumber, details, badgeColor) {
     const entry = {
@@ -1215,87 +1324,12 @@ function addAuditLog(action, actor, ticketNumber, details, badgeColor) {
     };
     auditLogs.unshift(entry);
     renderAuditLogList();
-    if (currentAdminTicketId && currentAdminTicketId === ticketNumber) {
-        renderTicketMiniAudit(ticketNumber);
-    }
+    try { localStorage.setItem('dpubm_admin_audit_cache', JSON.stringify(auditLogs)); } catch(e) {}
     fetch('/api/admin/audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(entry)
     }).catch(e => console.warn('Audit save failed', e));
-}
-
-function renderAuditLogList() {
-    const container = document.getElementById('audit-log-container');
-    if (!container) return;
-    const search = (document.getElementById('audit-filter-search')?.value || '').trim().toLowerCase();
-
-    const filtered = auditLogs.filter(log => {
-        if (!search) return true;
-        const hay = (log.ticket + ' ' + log.actor + ' ' + log.action + ' ' + log.details).toLowerCase();
-        return hay.includes(search);
-    });
-
-    if (search !== auditListSig) { auditListSig = search; auditPage = 1; }
-    const pgAudit = paginate(filtered, auditPage);
-    auditPage = pgAudit.page;
-    renderPagination('audit-pagination', pgAudit, 'goAuditPage', 'log');
-
-    if (filtered.length === 0) {
-        container.innerHTML = `<div class="bg-white p-8 rounded-2xl border text-center text-slate-400 text-xs">Tidak ada riwayat log audit yang cocok.</div>`;
-        return;
-    }
-
-    const colorMap = {
-        blue: 'bg-blue-50 text-blue-700 border-blue-200',
-        emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        purple: 'bg-purple-50 text-purple-700 border-purple-200',
-        amber: 'bg-amber-50 text-amber-700 border-amber-200',
-        rose: 'bg-rose-50 text-rose-700 border-rose-200'
-    };
-
-    container.innerHTML = pgAudit.items.map(log => `
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:border-slate-300 transition space-y-2">
-            <div class="flex items-center justify-between flex-wrap gap-1">
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${colorMap[log.type] || colorMap.blue}">${log.action}</span>
-                    <span class="font-mono font-black text-xs text-slate-900">${log.ticket}</span>
-                </div>
-                <span class="text-[10px] font-mono text-slate-400 flex items-center gap-1"><i class="fa-regular fa-clock text-[9px]"></i> ${log.timestamp}</span>
-            </div>
-            <p class="text-xs text-slate-700 leading-relaxed">${log.details}</p>
-            <div class="text-[10.5px] text-slate-500 pt-1.5 border-t border-slate-100 flex items-center gap-1.5">
-                <i class="fa-solid fa-user-shield text-slate-400"></i>
-                <span>Pelaksana / Aktor: <strong>${log.actor}</strong></span>
-            </div>
-        </div>
-    `).join('');
-}
-
-function clearAuditSearch() {
-    const input = document.getElementById('audit-filter-search');
-    if (input) input.value = '';
-    renderAuditLogList();
-}
-
-function renderTicketMiniAudit(ticketNumber) {
-    const container = document.getElementById('admin-ticket-mini-audit');
-    if (!container) return;
-    const relevant = auditLogs.filter(l => l.ticket === ticketNumber);
-    if (!relevant.length) {
-        container.innerHTML = `<p class="text-slate-400 text-xs">Belum ada aktivitas audit tercatat untuk tiket ini.</p>`;
-        return;
-    }
-    container.innerHTML = relevant.map(l => `
-        <div class="border-l-2 border-blue-500 pl-3 py-1 space-y-0.5 bg-slate-50 rounded-r-xl p-2 border-slate-200">
-            <div class="flex justify-between items-center">
-                <strong class="text-slate-900 text-xs">${l.action}</strong>
-                <span class="text-[10px] text-slate-400 font-mono">${l.timestamp.split(' ')[1]} WIB</span>
-            </div>
-            <p class="text-[11px] text-slate-600">${l.details}</p>
-            <span class="text-[9.5px] text-slate-400 font-medium block">Oleh: ${l.actor}</span>
-        </div>
-    `).join('');
 }
 
 let pendingDeleteNumber = null;
@@ -1305,8 +1339,8 @@ function openDeleteTicket(number) {
     if (t.status !== 'selesai') { showToast('⚠️ Hanya laporan berstatus Selesai yang dapat dihapus.'); return; }
     pendingDeleteNumber = number;
     document.getElementById('del-number').innerText = t.number;
-    document.getElementById('del-nama').innerText = t.nama;
-    document.getElementById('del-lokasi').innerText = t.kabupaten;
+    document.getElementById('del-nama').innerText = t.nama || '-';
+    document.getElementById('del-lokasi').innerText = t.kabupaten || '-';
     document.getElementById('delete-ticket-modal').classList.remove('hidden');
 }
 
@@ -1351,115 +1385,124 @@ async function confirmDeleteTicket() {
         details: `Laporan selesai dari ${t.nama} di ${t.kabupaten} dihapus dari database`,
         type: 'rose'
     });
+    saveStorage();
+    updateDashboardMetrics();
+    renderStatsQueueTable();
     renderAuditLogList();
     updateAdminNotifBadge();
     renderAdminNotifications();
     renderAdminList();
-    if (typeof renderAdminMapMarkers === 'function') renderAdminMapMarkers();
-    if (adminActiveTab === 'stats' && typeof renderStatsAndKPI === 'function') renderStatsAndKPI(allTickets);
     showToast(`🗑️ Laporan ${t.number} berhasil dihapus`);
 }
 
-function playEmergencyAlertSound() {
-    try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        const ctx = new AudioContext();
-        const now = ctx.currentTime;
-        const osc1 = ctx.createOscillator();
-        const gain1 = ctx.createGain();
-        osc1.type = 'sine';
-        osc1.frequency.setValueAtTime(880, now);
-        osc1.frequency.setValueAtTime(1174.66, now + 0.15);
-        gain1.gain.setValueAtTime(0.3, now);
-        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-        osc1.connect(gain1);
-        gain1.connect(ctx.destination);
-        osc1.start(now);
-        osc1.stop(now + 0.6);
-    } catch (e) {}
-}
+function renderAuditLogList() {
+    const container = document.getElementById('audit-log-container');
+    if (!container) return;
+    const search = (document.getElementById('audit-filter-search')?.value || '').trim().toLowerCase();
 
-let pendingEmergencyTicket = null;
-function showRealtimeEmergencyAlert(ticket) {
-    pendingEmergencyTicket = ticket;
-    const floater = document.getElementById('admin-realtime-alert');
-    const msg = document.getElementById('admin-realtime-alert-msg');
-    if (floater && msg) {
-        const dt = (ticket.ml && ticket.ml.detections && ticket.ml.detections[0]) ? ticket.ml.detections[0].cls : 'D40';
-        msg.innerText = `${ticket.number}: ${ticket.kabupaten} — Terdeteksi ${dt} / ${ML_CLASSES[dt] ? ML_CLASSES[dt].label : dt} (Prioritas Berat).`;
-        floater.classList.remove('hidden');
-    }
-}
+    const filtered = auditLogs.filter(log => {
+        if (!search) return true;
+        const hay = (log.ticket + ' ' + log.actor + ' ' + log.action + ' ' + log.details).toLowerCase();
+        return hay.includes(search);
+    });
 
-function dismissEmergencyAlert() {
-    const floater = document.getElementById('admin-realtime-alert');
-    if (floater) floater.classList.add('hidden');
-}
+    const pgAudit = paginate(filtered, auditPage);
+    auditPage = pgAudit.page;
+    renderPagination('audit-pagination', pgAudit, 'goAuditPage', 'log');
 
-function viewEmergencyReportFromAlert() {
-    dismissEmergencyAlert();
-    if (pendingEmergencyTicket) {
-        openAdminDetail(pendingEmergencyTicket.number);
-    }
-}
-
-function toggleAdminNotifModal() {
-    document.getElementById('admin-notif-modal').classList.toggle('hidden');
-}
-
-function updateAdminNotifBadge() {
-    const countElem = document.getElementById('admin-notif-count');
-    const unread = adminNotifications.filter(n => !n.read).length;
-    if (countElem) {
-        countElem.innerText = unread;
-        if (unread === 0) countElem.classList.add('hidden');
-        else countElem.classList.remove('hidden');
-    }
-    const footerCount = document.getElementById('admin-notif-footer-count');
-    if (footerCount) footerCount.innerText = `${unread} belum dibaca`;
-}
-
-function renderAdminNotifications() {
-    const list = document.getElementById('admin-notif-list');
-    if (!list) return;
-
-    if (adminNotifications.length === 0) {
-        list.innerHTML = `<p class="text-slate-400 text-center py-4 text-xs">Belum ada notifikasi baru.</p>`;
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white p-8 rounded-2xl border text-center text-slate-400 text-xs">Tidak ada riwayat log audit.</div>`;
         return;
     }
 
-    list.innerHTML = adminNotifications.map(n => `
-        <div onclick="openAdminDetail('${n.ticket}'); toggleAdminNotifModal();" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition space-y-1 ${n.read ? 'opacity-60 bg-white' : 'bg-rose-50/50 border-rose-200'}">
+    container.innerHTML = pgAudit.items.map(log => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2 text-xs">
             <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
-                    <i class="fa-solid fa-triangle-exclamation text-rose-600"></i> ${n.title}
-                </span>
-                <span class="text-[10px] text-slate-400 font-mono">${n.time}</span>
+                <span class="font-bold text-blue-700 font-mono">${log.action}</span>
+                <span class="text-slate-400 font-mono text-[10px]">${log.timestamp}</span>
             </div>
-            <p class="text-[11px] text-slate-600 leading-snug">${n.msg}</p>
-            <span class="font-mono text-[10px] text-blue-700 font-bold block">${n.ticket}</span>
+            <p class="text-slate-700">${log.details}</p>
         </div>
     `).join('');
 }
 
-function markAllNotifsRead() {
-    adminNotifications.forEach(n => n.read = true);
-    updateAdminNotifBadge();
-    renderAdminNotifications();
-    showToast('Semua notifikasi ditandai telah dibaca');
+// MODUL SARAN & MASUKAN DENGAN SISTEM MERGE STORAGE + API
+function loadFeedbackData() {
+    let localFbs = [];
+    try {
+        const raw = localStorage.getItem('dpubm_feedback_cache');
+        if (raw) localFbs = JSON.parse(raw);
+    } catch(e) {}
+
+    fetch('/api/feedback')
+        .then(r => {
+            if (!r.ok) throw new Error('Offline feedback');
+            return r.json();
+        })
+        .then(feedbacks => {
+            if (!Array.isArray(feedbacks)) feedbacks = [];
+            const map = new Map();
+            feedbacks.forEach(f => map.set(String(f.at || f.id || JSON.stringify(f)), f));
+            localFbs.forEach(f => map.set(String(f.at || f.id || JSON.stringify(f)), f));
+            const merged = Array.from(map.values());
+            renderFeedbackUI(merged);
+        })
+        .catch(() => {
+            renderFeedbackUI(localFbs);
+        });
+}
+
+function renderFeedbackUI(feedbacks) {
+    const container = document.getElementById('feedback-list-container');
+    const pill = document.getElementById('feedback-summary-pill');
+    const kpiRating = document.getElementById('kpi-avg-rating');
+
+    if (!Array.isArray(feedbacks)) feedbacks = [];
+    if (pill) pill.innerText = `${feedbacks.length} Masukan Masuk`;
+
+    if (feedbacks.length > 0 && kpiRating) {
+        const sum = feedbacks.reduce((acc, cur) => acc + (Number(cur.rating) || 0), 0);
+        kpiRating.innerText = (sum / feedbacks.length).toFixed(1) + '/5';
+    }
+
+    if (!container) return;
+
+    if (feedbacks.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border">Belum ada saran dari warga.</div>`;
+        return;
+    }
+
+    container.innerHTML = feedbacks.map(f => {
+        const rating = Number(f.rating) || 5;
+        const stars = '★'.repeat(rating) + '☆'.repeat(Math.max(0, 5 - rating));
+        const rawDate = f.at || f.created_at || f.createdAt;
+        const dateStr = rawDate ? formatFullTimestamp(new Date(Number(rawDate) || rawDate)) : '-';
+        return `
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-amber-500 font-bold text-sm tracking-wider">${stars}</span>
+                    <span class="text-slate-400 font-mono text-[10px]">${dateStr}</span>
+                </div>
+                <p class="text-slate-800 bg-slate-50 p-2.5 rounded-xl border border-slate-100">"${f.text || 'Tanpa ulasan tertulis.'}"</p>
+            </div>
+        `;
+    }).join('');
+}
+
+function toggleBboxOverlay() {
+    const overlay = document.getElementById('admin-bbox-overlay');
+    const btn = document.getElementById('btn-toggle-bbox');
+    if (!overlay) return;
+    const isHidden = overlay.classList.toggle('hidden');
+    if (btn) {
+        btn.innerHTML = isHidden 
+            ? '<i class="fa-regular fa-eye text-purple-600"></i> <span>Tampilkan Bounding Box</span>' 
+            : '<i class="fa-solid fa-vector-square text-purple-600"></i> <span>Sembunyikan Bounding Box</span>';
+    }
 }
 
 function hideAllScreens() {
-    const screens = [
-        'admin-screen-stats',
-        'admin-screen-dashboard',
-        'admin-screen-map',
-        'admin-screen-feedback',
-        'admin-screen-audit',
-        'admin-screen-detail'
-    ];
-    screens.forEach(id => {
+    ['admin-screen-stats', 'admin-screen-dashboard', 'admin-screen-feedback', 'admin-screen-audit', 'admin-screen-detail'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
             el.classList.add('hidden');
@@ -1473,15 +1516,81 @@ function showToast(msg) {
     if (!toast) {
         toast = document.createElement('div');
         toast.id = 'global-toast';
-        toast.className = 'fixed bottom-6 right-6 z-[99999] bg-slate-900/95 backdrop-blur-md text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 transition-all duration-300';
+        toast.className = 'fixed bottom-6 right-6 z-[99999] bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 transition-all duration-300';
         document.body.appendChild(toast);
     }
     toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i> <span>${msg}</span>`;
     toast.classList.remove('hidden', 'opacity-0');
     toast.classList.add('opacity-100');
-
     setTimeout(() => {
         toast.classList.add('opacity-0');
         setTimeout(() => toast.classList.add('hidden'), 300);
     }, 3000);
+}
+
+function playEmergencyAlertSound() {
+    try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.setValueAtTime(880, now);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+    } catch(e) {}
+}
+
+function showRealtimeEmergencyAlert(ticket) {
+    const floater = document.getElementById('admin-realtime-alert');
+    if (floater) floater.classList.remove('hidden');
+}
+
+function dismissEmergencyAlert() {
+    const floater = document.getElementById('admin-realtime-alert');
+    if (floater) floater.classList.add('hidden');
+}
+
+function viewEmergencyReportFromAlert() {
+    dismissEmergencyAlert();
+    if (allTickets.length) openAdminDetail(allTickets[0].number);
+}
+
+function toggleAdminNotifModal() {
+    document.getElementById('admin-notif-modal').classList.toggle('hidden');
+}
+
+function updateAdminNotifBadge() {
+    const countElem = document.getElementById('admin-notif-count');
+    const unread = adminNotifications.filter(n => !n.read).length;
+    if (countElem) {
+        countElem.innerText = unread;
+        countElem.classList.toggle('hidden', unread === 0);
+    }
+}
+
+function renderAdminNotifications() {
+    const list = document.getElementById('admin-notif-list');
+    if (!list) return;
+    if (adminNotifications.length === 0) {
+        list.innerHTML = `<p class="text-slate-400 text-center py-4 text-xs">Belum ada notifikasi baru.</p>`;
+        return;
+    }
+    list.innerHTML = adminNotifications.map(n => `
+        <div onclick="openAdminDetail('${n.ticket}'); toggleAdminNotifModal();" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition space-y-1">
+            <span class="font-bold text-slate-900 text-xs">${n.title}</span>
+            <p class="text-[11px] text-slate-600">${n.msg}</p>
+        </div>
+    `).join('');
+}
+
+function markAllNotifsRead() {
+    adminNotifications.forEach(n => n.read = true);
+    updateAdminNotifBadge();
+    renderAdminNotifications();
 }

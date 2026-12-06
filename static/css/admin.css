@@ -1,0 +1,174 @@
+html, body {
+    height: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: #020617;
+    color: #1e293b;
+}
+
+/* Fixed & Locked Sidebar */
+.sidebar-locked {
+    position: sticky !important;
+    top: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    flex-shrink: 0 !important;
+    align-self: stretch !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: none; /* Firefox */
+}
+.sidebar-locked::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Leaflet Map Container */
+.leaflet-container {
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    z-index: 10;
+}
+
+/* Distribution Map Marker Pulses */
+.gps-pulse-red {
+    width: 18px;
+    height: 18px;
+    background-color: #ef4444;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.4);
+    animation: pulse-red 1.5s infinite;
+}
+@keyframes pulse-red {
+    0% { box-shadow: 0 0 0 0px rgba(239, 68, 68, 0.7); }
+    70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0px rgba(239, 68, 68, 0); }
+}
+
+.gps-pulse-amber {
+    width: 18px;
+    height: 18px;
+    background-color: #f59e0b;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.4);
+    animation: pulse-amber 2s infinite;
+}
+@keyframes pulse-amber {
+    0% { box-shadow: 0 0 0 0px rgba(245, 158, 11, 0.6); }
+    70% { box-shadow: 0 0 0 14px rgba(245, 158, 11, 0); }
+    100% { box-shadow: 0 0 0 0px rgba(245, 158, 11, 0); }
+}
+
+.gps-pulse-emerald {
+    width: 18px;
+    height: 18px;
+    background-color: #10b981;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.4);
+    animation: pulse-emerald 2s infinite;
+}
+@keyframes pulse-emerald {
+    0% { box-shadow: 0 0 0 0px rgba(16, 185, 129, 0.6); }
+    70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0px rgba(16, 185, 129, 0); }
+}
+
+/* ML Bounding Box overlay */
+.bbox-box {
+    position: absolute;
+    border: 2.5px solid;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.7), 0 4px 12px rgba(0,0,0,0.3);
+    transition: all 0.2s ease;
+}
+.bbox-box:hover {
+    transform: scale(1.01);
+    filter: brightness(1.15);
+    z-index: 30;
+}
+.bbox-label {
+    position: absolute;
+    top: -24px;
+    left: -2.5px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: 0.3px;
+}
+
+/* Print Media Styles for Official Reports */
+@media print {
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+    body > *:not(#admin-print-modal) {
+        display: none !important;
+    }
+    #admin-print-modal {
+        display: block !important;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: none !important;
+        z-index: 99999 !important;
+    }
+    .print-hide {
+        display: none !important;
+    }
+    .print-full {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+}
+
+/* ===== Responsif ===== */
+.sidebar-locked button[id^="sidebar-nav-"] span, .sidebar-locked button[id^="sidebar-nav-"]{ white-space: nowrap; }
+@media (max-width: 767px) {
+    .sidebar-locked { height: auto !important; max-height: none !important; position: static !important; align-self: auto !important; overflow-x: auto !important; overflow-y: hidden !important; padding: 6px !important; }
+    .sidebar-locked button[id^="sidebar-nav-"] { width: auto !important; flex: 0 0 auto; padding: 8px 12px !important; }
+    #admin-list-cards { padding-right: 0 !important; }
+    #admin-screen-stats { padding: 12px !important; }
+    #topbar-profile-popover { right: -4px; max-width: calc(100vw - 24px); }
+}
+@media (max-width: 480px) {
+    #admin-distribution-map { min-height: 300px !important; }
+    #admin-detail-ticket-number { font-size: 10px !important; padding: 2px 8px !important; }
+}
+
+/* Mode lebar: sidebar dan kartu KPI disembunyikan, daftar antrian memenuhi area konten */
+body.queue-wide .sidebar-locked, body.queue-wide #admin-kpi-row { display: none !important; }
+body.queue-wide #admin-list-cards { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important; }

@@ -287,9 +287,11 @@ def healthz():
     return jsonify({'ok': True, 'admin_enabled': ENABLE_ADMIN})
 
 
-# 1. Halaman Pengaduan Warga
+# 1. Halaman Pengaduan Warga (otomatis ke /admin jika ENABLE_ADMIN=true)
 @app.get('/')
 def home():
+    if ENABLE_ADMIN:
+        return redirect(url_for('admin'))
     return render_template('index.html')
 
 

@@ -9,10 +9,6 @@ __pycache__/
 database/dpubm.db
 model/weights/best.pt
 static/uploads/
-static/css/admin.css
-static/js/admin/
-templates/admin.html
-templates/login.html
 run_windows.bat
 Dockerfile
 .dockerignore
