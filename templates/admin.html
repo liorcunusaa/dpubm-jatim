@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Admin &amp; Pipeline Verifikasi ML - Dinas PU Bina Marga Jawa Timur</title>
+    <title>Panel Admin - Dinas PU Bina Marga Jawa Timur</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
     
     <!-- Tailwind CSS CDN -->
@@ -15,9 +15,6 @@
     <!-- Leaflet CSS & JS for Map Integration -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <!-- Chart.js for KPI Analytics -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,13 +43,11 @@
             }
         }
     </script>
-
-    <!-- Admin Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 </head>
 <body class="bg-slate-950 text-slate-800 antialiased h-screen h-[100dvh] max-h-screen overflow-hidden flex flex-col select-none">
 
-    <!-- ================= FLOATING REAL-TIME EMERGENCY ALERT TOAST (FITUR 6) ================= -->
+    <!-- FLOATING REAL-TIME EMERGENCY ALERT TOAST -->
     <div id="admin-realtime-alert" class="hidden fixed top-5 right-5 z-[9999] max-w-sm bg-gradient-to-r from-rose-600 via-rose-700 to-rose-800 text-white rounded-2xl p-4 shadow-2xl border-2 border-white/60 flex items-start gap-3.5 animate-bounce">
         <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-amber-300 text-lg">
             <i class="fa-solid fa-bell"></i>
@@ -72,8 +67,8 @@
             </p>
             <div class="mt-2.5 flex items-center gap-2">
                 <button onclick="viewEmergencyReportFromAlert()" class="bg-white text-rose-700 font-extrabold text-[11px] px-3 py-1.5 rounded-lg shadow-md hover:bg-rose-50 transition flex items-center gap-1">
-                    <i class="fa-solid fa-microchip"></i>
-                    <span>Tinjau ML Sekarang</span>
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>Tinjau Laporan</span>
                 </button>
                 <button onclick="dismissEmergencyAlert()" class="text-white/90 hover:text-white text-[11px] px-2 py-1">
                     Nanti
@@ -82,7 +77,7 @@
         </div>
     </div>
 
-    <!-- ================= NOTIFICATION MODAL DRAWER ================= -->
+    <!-- NOTIFICATION MODAL DRAWER -->
     <div id="admin-notif-modal" class="hidden fixed top-16 right-4 sm:right-10 z-50 w-84 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 space-y-3 text-slate-800">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <h4 class="font-extrabold text-xs text-slate-900 flex items-center gap-2">
@@ -92,9 +87,7 @@
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
-        <div id="admin-notif-list" class="max-h-72 overflow-y-auto space-y-2 text-[11px]">
-            <!-- Dynamic notifications -->
-        </div>
+        <div id="admin-notif-list" class="max-h-72 overflow-y-auto space-y-2 text-[11px]"></div>
         <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
             <button onclick="markAllNotifsRead()" class="text-blue-600 hover:underline font-bold">
                 Tandai Semua Sudah Dibaca
@@ -103,27 +96,23 @@
         </div>
     </div>
 
-    <!-- ================= MAIN BACK-OFFICE WRAPPER ================= -->
+    <!-- MAIN BACK-OFFICE WRAPPER -->
     <div class="flex-1 flex flex-col w-full h-full min-h-0 bg-slate-950 overflow-hidden">
 
-        <!-- ================= TOP HEADER BAR ================= -->
+        <!-- TOP HEADER BAR -->
         <header class="bg-slate-900 border-b border-slate-800 text-white px-3 sm:px-4 lg:px-5 py-2.5 flex items-center justify-between shrink-0 shadow-lg z-40 select-none">
-            <!-- Left Branding -->
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                 <div class="w-9 h-9 shrink-0 bg-white/10 rounded-xl p-1 border border-white/20 flex items-center justify-center">
                     <img src="{{ url_for('static', filename='logo.png') }}" class="w-full h-full object-contain" alt="Logo Pemprov Jatim">
                 </div>
                 <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white leading-tight truncate">
-                            Dinas PU Bina Marga Jatim
-                        </h1>
-                    </div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white leading-tight truncate">
+                        Admin Dashboard - Dinas PU Bina Marga Jatim
+                    </h1>
                     <p class="text-[10px] text-slate-400 truncate">Sistem Pengaduan Jalan</p>
                 </div>
             </div>
 
-            <!-- Right Controls & Actions (Tombol Simulasi Laporan Sudah Dihapus) -->
             <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                 <!-- Ekspor Menu Dropdown -->
                 <div class="relative">
@@ -138,14 +127,14 @@
                             <i class="fa-solid fa-file-excel text-emerald-600 text-base"></i>
                             <div>
                                 <span class="block text-xs font-bold text-slate-800">Unduh Excel / CSV</span>
-                                <span class="block text-[10px] text-slate-400">Data mentah untuk spreadsheet</span>
+                                <span class="block text-[10px] text-slate-400">Data mentah spreadsheet</span>
                             </div>
                         </button>
                         <button onclick="openPrintOfficialReportModal(); toggleAdminExportMenu();" class="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 flex items-center gap-3 text-slate-700 font-semibold transition border-t border-slate-100">
                             <i class="fa-solid fa-file-pdf text-rose-600 text-base"></i>
                             <div>
-                                <span class="block text-xs font-bold text-slate-800">Cetak Laporan / PDF</span>
-                                <span class="block text-[10px] text-slate-400">Format resmi berkop dinas &amp; bertandatangan</span>
+                                <span class="block text-xs font-bold text-slate-800">Cetak Laporan PDF</span>
+                                <span class="block text-[10px] text-slate-400">Format resmi berkop dinas</span>
                             </div>
                         </button>
                     </div>
@@ -159,7 +148,7 @@
                     </button>
                 </div>
 
-                <!-- Profile Icon (Topbar) -->
+                <!-- Profile Topbar -->
                 <div class="relative" id="topbar-profile-wrap">
                     <button onclick="toggleProfilePopover(event)" id="topbar-profile-btn" class="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 flex items-center justify-center font-black text-[12px] shadow-inner border-2 border-emerald-300/40 transition" title="Profil">
                         <i class="fa-solid fa-user text-xs"></i>
@@ -168,8 +157,8 @@
                         <div class="flex items-center gap-3">
                             <div class="w-10 h-10 rounded-full bg-emerald-500 text-slate-900 flex items-center justify-center shrink-0"><i class="fa-solid fa-user"></i></div>
                             <div class="leading-tight min-w-0">
-                                <strong class="profile-fullname block text-xs font-black text-slate-900 truncate">Adi Wijaya, S.T.</strong>
-                                <span class="profile-role block text-[10.5px] text-slate-500">Petugas TI</span>
+                                <strong class="profile-fullname block text-xs font-black text-slate-900 truncate">Petugas TI</strong>
+                                <span class="profile-role block text-[10.5px] text-slate-500">Administrator</span>
                                 <span class="profile-unit block text-[10px] text-blue-700 font-semibold">UPT Surabaya</span>
                             </div>
                         </div>
@@ -179,44 +168,38 @@
                         </div>
                     </div>
                 </div>
-
             </div>
         </header>
 
-        <!-- ================= MAIN BODY CONTAINER: SIDEBAR + CONTENT ================= -->
+        <!-- MAIN BODY CONTAINER -->
         <div class="flex-1 flex flex-col md:flex-row overflow-hidden w-full h-full min-h-0 px-3 sm:px-4 lg:px-5 py-3 gap-2.5 sm:gap-3">
 
-            <!-- ================= SIDEBAR NAVIGATION (URUTAN BARU: STATISTIK DI AWAL) ================= -->
+            <!-- SIDEBAR NAVIGATION LENGKAP -->
             <aside class="sidebar-locked w-full md:w-56 lg:w-60 h-full max-h-full bg-slate-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 flex md:flex-col justify-between shrink-0 shadow-xl select-none">
                 <div class="space-y-1 w-full flex md:flex-col gap-1 md:gap-0 overflow-x-auto md:overflow-visible">
                     <p class="text-[10px] font-bold text-slate-500 px-3 pb-1 uppercase tracking-wider hidden md:block">Menu Utama</p>
                     
-                    <!-- 1. STATISTIK & KPI (PALING AWAL) -->
+                    <!-- 1. STATISTIK & KPI -->
                     <button onclick="switchAdminTab('stats')" id="sidebar-nav-stats" class="w-full text-left px-3 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center gap-2.5 transition shadow-sm whitespace-nowrap">
                         <i class="fa-solid fa-chart-line text-sm"></i>
                         <span>Statistik &amp; KPI</span>
                     </button>
 
                     <!-- 2. ANTRIAN & LAPORAN -->
-                    <button onclick="switchAdminTab('dashboard', 'list')" id="sidebar-nav-dashboard" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2.5 transition whitespace-nowrap">
+                    <button onclick="switchAdminTab('dashboard')" id="sidebar-nav-dashboard" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2.5 transition whitespace-nowrap">
                         <i class="fa-solid fa-table-list text-sm"></i>
                         <span>Antrian &amp; Laporan</span>
-                        <span id="sidebar-badge-pending" class="ml-auto bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-black px-1.5 py-0.2 rounded-full hidden md:inline-block">0</span>
+                        <!-- BADGE MENAMPILKAN LAPORAN YANG BELUM SELESAI -->
+                        <span id="sidebar-badge-pending" class="ml-auto bg-slate-800 border border-slate-700 text-amber-300 text-[10px] font-black px-1.5 py-0.2 rounded-full inline-block">0</span>
                     </button>
 
-                    <!-- 3. PETA SEBARAN SURABAYA -->
-                    <button onclick="switchAdminTab('map')" id="sidebar-nav-map" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2.5 transition whitespace-nowrap">
-                        <i class="fa-solid fa-map-location-dot text-emerald-400 text-sm"></i>
-                        <span>Peta Sebaran Surabaya</span>
-                    </button>
-
-                    <!-- 4. HASIL SARAN DAN MASUKAN -->
+                    <!-- 3. HASIL SARAN DAN MASUKAN -->
                     <button onclick="switchAdminTab('feedback')" id="sidebar-nav-feedback" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2.5 transition whitespace-nowrap">
                         <i class="fa-solid fa-comments text-amber-400 text-sm"></i>
                         <span>Saran &amp; Masukan</span>
                     </button>
 
-                    <!-- 5. LOG AUDIT TINDAKAN -->
+                    <!-- 4. LOG AUDIT TINDAKAN -->
                     <button onclick="switchAdminTab('audit')" id="sidebar-nav-audit" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2.5 transition whitespace-nowrap">
                         <i class="fa-solid fa-clock-rotate-left text-sky-400 text-sm"></i>
                         <span>Log Audit Tindakan</span>
@@ -234,7 +217,6 @@
                 </div>
 
                 <div class="shrink-0 hidden md:flex md:flex-col">
-                    <!-- Profil Sidebar + Menu Cepat -->
                     <div class="relative shrink-0 md:mt-2" id="sidebar-profile-wrap">
                         <div id="sidebar-profile-menu" class="hidden absolute right-0 top-full mt-2 md:left-0 md:right-0 md:top-auto md:bottom-full md:mt-0 md:mb-2 min-w-[11rem] bg-slate-800 border border-slate-700 rounded-xl shadow-2xl p-1.5 space-y-0.5 z-50">
                             <button onclick="openAccountSettings()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-2 transition"><i class="fa-solid fa-gear text-slate-400"></i> Account Setting</button>
@@ -243,8 +225,8 @@
                         <button onclick="toggleSidebarProfileMenu(event)" class="w-full flex items-center gap-2.5 p-1.5 md:p-2 rounded-xl hover:bg-slate-800 border border-transparent hover:border-slate-700 transition text-left" title="Profil">
                             <span class="w-8 h-8 rounded-full bg-emerald-500 text-slate-900 flex items-center justify-center shrink-0"><i class="fa-solid fa-user text-xs"></i></span>
                             <span class="hidden md:block leading-tight min-w-0 flex-1">
-                                <strong class="profile-fullname block text-[11px] text-slate-100 truncate">Adi Wijaya, S.T.</strong>
-                                <span class="profile-role block text-[9.5px] text-slate-400">Teknik Informatika</span>
+                                <strong class="profile-fullname block text-[11px] text-slate-100 truncate">Petugas TI</strong>
+                                <span class="profile-role block text-[9.5px] text-slate-400">UPT Surabaya</span>
                             </span>
                             <i class="fa-solid fa-chevron-up text-[9px] text-slate-500 hidden md:block"></i>
                         </button>
@@ -252,383 +234,217 @@
                 </div>
             </aside>
 
-            <!-- ================= WORKSPACE CONTENT AREA (ONLY THIS AREA SCROLLS) ================= -->
+            <!-- WORKSPACE CONTENT AREA -->
             <main class="flex-1 h-full max-h-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col min-h-0 min-w-0">
 
-                <!-- ============ SCREEN 1 (DEFAULT AWAL): STATISTIK & KPI DASHBOARD ============ -->
-                <div id="admin-screen-stats" class="flex-1 h-full min-h-0 flex flex-col overflow-y-auto p-4 sm:p-6 bg-slate-50 space-y-5">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                        <div>
-                            <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
-                                <i class="fa-solid fa-chart-line text-blue-600"></i> Rekapitulasi Statistik &amp; Indikator Kinerja Penanganan (KPI)
-                            </h3>
-                            <p class="text-xs text-slate-500">Ringkasan performa penanganan pengaduan jalan &amp; jembatan Dinas PU Bina Marga Jawa Timur.</p>
-                        </div>
-                        <button onclick="if(typeof refreshStatsData==='function') refreshStatsData();" class="bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs px-3 py-1.5 rounded-xl border border-slate-200 transition shadow-xs flex items-center gap-1.5">
-                            <i class="fa-solid fa-rotate text-blue-600"></i> Perbarui Data
-                        </button>
-                    </div>
-
-                    <!-- 4 Kartu KPI Utama -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                            <span class="text-[10.5px] text-slate-400 font-bold block">Total Laporan Masuk</span>
-                            <strong id="kpi-total-tickets" class="text-2xl font-black text-slate-900 block mt-1">0</strong>
-                            <span class="text-[10px] text-blue-600 font-bold flex items-center gap-1 mt-0.5">
-                                <i class="fa-solid fa-road"></i> Ruas Jalan Surabaya
-                            </span>
-                        </div>
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                            <span class="text-[10.5px] text-slate-400 font-bold block">Tingkat Akurasi Model ML</span>
-                            <strong id="kpi-ai-acc" class="text-2xl font-black text-purple-700 block mt-1">88.6%</strong>
-                            <span class="text-[10px] text-purple-600 font-bold block mt-0.5">Deteksi YOLO / RDD</span>
-                        </div>
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                            <span class="text-[10.5px] text-slate-400 font-bold block">Tingkat Penyelesaian</span>
-                            <strong id="kpi-completion-rate" class="text-2xl font-black text-emerald-700 block mt-1">0%</strong>
-                            <span class="text-[10px] text-emerald-600 font-bold block mt-0.5">100% Ditangani UPT</span>
-                        </div>
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                            <span class="text-[10.5px] text-slate-400 font-bold block">Kepuasan Masyarakat</span>
-                            <strong id="kpi-avg-rating" class="text-2xl font-black text-amber-500 block mt-1">4.8 / 5.0</strong>
-                            <span class="text-[10px] text-amber-600 font-bold block mt-0.5">⭐⭐⭐⭐⭐ Dari Evaluasi Warga</span>
-                        </div>
-                    </div>
-
-                    <!-- LINE CHART: Tren Pelaporan & Penanganan Harian -->
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="flex items-center justify-between flex-wrap gap-2">
-                            <div>
-                                <h4 class="text-xs font-black text-slate-900 flex items-center gap-2">
-                                    <i class="fa-solid fa-chart-area text-blue-600"></i> Tren Pelaporan &amp; Penanganan Jalan (Harian)
-                                </h4>
-                                <p class="text-[11px] text-slate-400">Monitoring grafik volume laporan warga berbanding penyelesaian perbaikan per hari.</p>
-                            </div>
-                            <div class="flex items-center gap-3 text-[11px] font-bold">
-                                <span class="flex items-center gap-1.5 text-blue-600"><span class="w-3 h-1 bg-blue-600 rounded-full"></span> Laporan Masuk</span>
-                                <span class="flex items-center gap-1.5 text-emerald-600"><span class="w-3 h-1 bg-emerald-500 rounded-full"></span> Selesai Diperbaiki</span>
-                            </div>
-                        </div>
-                        <div class="h-64 sm:h-72 w-full">
-                            <canvas id="chart-trend-line"></canvas>
-                        </div>
-                    </div>
-
-                    <!-- Grafik Pendukung: Donut Severity Breakdown & Bar Chart Distribusi UPT -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <!-- Chart 1: Donut Severity Breakdown -->
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                            <h4 class="text-xs font-extrabold text-slate-800 flex items-center gap-2">
-                                <i class="fa-solid fa-chart-pie text-rose-600"></i> Proporsi Kategori Keparahan Kerusakan
-                            </h4>
-                            <div class="h-60 flex items-center justify-center">
-                                <canvas id="chart-severity"></canvas>
-                            </div>
-                        </div>
-
-                        <!-- Chart 2: Bar Chart Distribusi UPT -->
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                            <h4 class="text-xs font-extrabold text-slate-800 flex items-center gap-2">
-                                <i class="fa-solid fa-chart-column text-blue-600"></i> Distribusi Laporan per UPT Wilayah
-                            </h4>
-                            <div class="h-60 flex items-center justify-center">
-                                <canvas id="chart-upt"></canvas>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Breakdown Detail List -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-                            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                <i class="fa-solid fa-layer-group text-blue-600"></i> Rincian Beban Kerja UPT
-                            </h4>
-                            <div id="stats-upt-breakdown" class="space-y-2 text-xs"></div>
-                        </div>
-
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-                            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                <i class="fa-solid fa-triangle-exclamation text-rose-600"></i> Rincian Tingkat Keparahan
-                            </h4>
-                            <div id="stats-severity-breakdown" class="space-y-2 text-xs"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ============ SCREEN 2: DASHBOARD & DAFTAR ANTRIAN ============ -->
-                <div id="admin-screen-dashboard" class="hidden flex-1 h-full min-h-0 flex-col overflow-hidden">
+                <!-- ============ SCREEN 1: STATISTIK & KPI (4 CARD KPI DENGAN GAYA UI CARD ANTREAN) ============ -->
+                <div id="admin-screen-stats" class="flex-1 h-full min-h-0 flex flex-col overflow-y-auto p-4 sm:p-5 bg-slate-50 space-y-4">
                     
-                    <!-- Top Stat Metrics Bar -->
-                    <div id="admin-kpi-row" class="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 shrink-0">
+                    <!-- 4 Kartu KPI Utama: Total Laporan, Laporan Ditolak, Laporan Selesai, Tingkat Kepuasan -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 shrink-0">
+                        <!-- 1. Total Laporan Masuk -->
                         <div class="bg-white border border-blue-100 rounded-2xl p-3 shadow-sm hover:border-blue-300 transition">
-                            <span class="text-[10.5px] text-blue-600 font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-folder-open"></i> Total Laporan
+                            <span class="text-[10.5px] text-blue-600 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-folder-open text-blue-500"></i> Total Laporan Masuk
                             </span>
-                            <p id="stat-total" class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">0</p>
-                            <span class="text-[9.5px] text-slate-400">Ruas jalan Kota Surabaya</span>
+                            <p id="kpi-total-tickets" class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">0</p>
+                            <span class="text-[9.5px] text-slate-400 block truncate">Seluruh aduan diterima</span>
                         </div>
 
-                        <div class="bg-white border border-amber-100 rounded-2xl p-3 shadow-sm hover:border-amber-300 transition">
-                            <span class="text-[10.5px] text-amber-600 font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-microchip"></i> Perlu Verifikasi ML
+                        <!-- 2. Laporan Ditolak -->
+                        <div class="bg-white border border-rose-200 rounded-2xl p-3 shadow-sm hover:border-rose-400 transition">
+                            <span class="text-[10.5px] text-rose-700 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-ban text-rose-600"></i> Laporan Ditolak
                             </span>
-                            <p id="stat-pending" class="text-xl sm:text-2xl font-black text-amber-700 mt-0.5">0</p>
-                            <span class="text-[9.5px] text-amber-600/80 font-semibold">Menunggu review petugas</span>
+                            <p id="kpi-ditolak-tickets" class="text-xl sm:text-2xl font-black text-rose-800 mt-0.5">0</p>
+                            <span class="text-[9.5px] text-rose-600/80 block truncate">Tidak valid / di luar kewenangan</span>
                         </div>
 
-                        <!-- Prioritas Berat Card (Clickable to Filter) -->
-                        <div onclick="filterOnlySevere()" class="bg-gradient-to-br from-rose-50 to-rose-100/60 border border-rose-200 rounded-2xl p-3 shadow-sm cursor-pointer hover:border-rose-400 transition" title="Klik untuk memfilter antrian kerusakan berat">
-                            <div class="flex items-center justify-between">
-                                <span class="text-[10.5px] text-rose-700 font-black flex items-center gap-1">
-                                    <i class="fa-solid fa-bolt text-rose-600"></i> Prioritas Berat
-                                </span>
-                                <span class="text-[9px] bg-rose-200 text-rose-900 font-black px-1.5 py-0.2 rounded-md">Prioritas</span>
-                            </div>
-                            <p id="stat-berat" class="text-xl sm:text-2xl font-black text-rose-800 mt-0.5">0</p>
-                            <span class="text-[9.5px] text-rose-600 font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-filter"></i> Klik untuk fokuskan
-                            </span>
-                        </div>
-
+                        <!-- 3. Laporan Selesai -->
                         <div class="bg-white border border-emerald-100 rounded-2xl p-3 shadow-sm hover:border-emerald-300 transition">
-                            <span class="text-[10.5px] text-emerald-600 font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-circle-check"></i> Selesai Ditangani
+                            <span class="text-[10.5px] text-emerald-600 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-check text-emerald-500"></i> Laporan Selesai
                             </span>
-                            <p id="stat-selesai" class="text-xl sm:text-2xl font-black text-emerald-800 mt-0.5">0</p>
-                            <span class="text-[9.5px] text-emerald-600 font-bold">100% tuntas diverifikasi</span>
+                            <p id="kpi-selesai-tickets" class="text-xl sm:text-2xl font-black text-emerald-800 mt-0.5">0</p>
+                            <span class="text-[9.5px] text-emerald-600/80 block truncate">100% tuntas diperbaiki</span>
+                        </div>
+
+                        <!-- 4. Tingkat Kepuasan -->
+                        <div class="bg-white border border-amber-100 rounded-2xl p-3 shadow-sm hover:border-amber-300 transition">
+                            <span class="text-[10.5px] text-amber-600 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-thumbs-up text-amber-500"></i> Tingkat Kepuasan
+                            </span>
+                            <p id="kpi-avg-rating" class="text-xl sm:text-2xl font-black text-amber-600 mt-0.5">4.8/5</p>
+                            <span class="text-[9.5px] text-amber-600/80 block truncate">Dari evaluasi masyarakat</span>
                         </div>
                     </div>
 
-                    <!-- Banner Antrian Prioritas Darurat (Fitur 3) -->
-                    <div id="admin-urgent-banner" class="hidden mx-3 sm:mx-4 mt-3 bg-gradient-to-r from-rose-600 via-rose-700 to-rose-800 text-white rounded-2xl p-3 px-4 shadow-lg flex flex-wrap items-center justify-between gap-2 text-xs animate-pulse shrink-0 border border-rose-400/50">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-amber-300 text-base">
-                                <i class="fa-solid fa-triangle-exclamation"></i>
-                            </div>
-                            <div>
-                                <span class="font-black block text-xs sm:text-sm">Antrian Prioritas: Terdapat Kerusakan Jalan Kategori BERAT!</span>
-                                <span id="urgent-banner-text" class="text-[10.5px] text-rose-100 leading-tight block">
-                                    Laporan kerusakan berat (lubang dalam / retak buaya) perlu segera ditangani untuk pencegahan kecelakaan. Gunakan tombol Fokuskan Antrian untuk menyaringnya.
-                                </span>
-                            </div>
-                        </div>
-                        <button onclick="focusUrgentQueue()" class="bg-white text-rose-800 font-black px-3 py-1.5 rounded-xl text-[11px] hover:bg-rose-50 shadow-md transition shrink-0 ml-2">
-                            Fokuskan Antrian
-                        </button>
-                    </div>
-
-                    <!-- Toolbar Kontrol: Tampilan (Antrian / Peta) & Filter -->
-                    <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap border-b border-slate-200 shrink-0">
-                        <!-- Mode Switcher -->
-                        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-inner">
-                            <button id="view-mode-btn-list" onclick="setDashboardViewMode('list')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-white text-blue-700 shadow-sm border border-slate-200/80">
-                                <i class="fa-solid fa-list-ul"></i>
-                                <span>Daftar Antrian</span>
-                            </button>
-                            <button id="view-mode-btn-map" onclick="setDashboardViewMode('map')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
-                                <i class="fa-solid fa-map-location-dot text-emerald-600"></i>
-                                <span>Peta Sebaran</span>
+                    <!-- Peta Sebaran Kerusakan Jalan di Tengah -->
+                    <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm space-y-3 shrink-0">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-map-location-dot text-blue-600"></i> Peta Sebaran Kerusakan Jalan
+                            </h3>
+                            <button onclick="resetStatsMapView()" class="text-blue-600 hover:text-blue-800 text-[11px] font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-compress"></i> Reset View
                             </button>
                         </div>
-
-                        <!-- Filter, Pencarian, dan Pengurutan -->
-                        <div class="flex items-center gap-2 flex-wrap flex-1 justify-end w-full sm:w-auto sm:min-w-[280px]">
-                            <!-- Urutan: Terbaru / Terlama -->
-                            <select id="admin-filter-sort" onchange="renderAdminList()" class="flex-1 sm:flex-none min-w-[7.5rem] text-xs font-bold border border-blue-300 bg-blue-50 text-blue-900 rounded-xl px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500 shadow-sm">
-                                <option value="newest">&#8595; Terbaru Masuk</option>
-                                <option value="oldest">&#8593; Terlama Masuk</option>
-                            </select>
-
-                            <!-- Tombol Tampilkan/Sembunyikan Panel Filter -->
-                            <button id="btn-filter-toggle" onclick="toggleFilterPanel()" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 text-xs font-bold border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-slate-700 shadow-sm hover:border-blue-300 transition" title="Tampilkan / sembunyikan filter">
-                                <i class="fa-solid fa-sliders text-blue-600"></i>
-                                <span>Filter</span>
-                                <span id="filter-badge" class="hidden bg-blue-600 text-white text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full items-center justify-center">0</span>
-                                <i id="filter-chevron" class="fa-solid fa-chevron-down text-[9px] text-slate-400 transition"></i>
-                            </button>
-
-                            <!-- Tampilkan / Sembunyikan Kategori Waktu (Hari Ini, Bulan, Tahun) -->
-                            <button id="btn-group-toggle" onclick="toggleGroupHeaders()" class="flex items-center justify-center gap-1.5 text-xs font-bold border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-slate-500 shadow-sm hover:border-blue-300 transition" title="Tampilkan kategori waktu (Hari Ini, bulan, tahun)">
-                                <i id="group-toggle-icon" class="fa-solid fa-layer-group"></i>
-                                <span class="hidden sm:inline">Kategori</span>
-                            </button>
-
-                            <!-- Search Input -->
-                            <div class="relative w-full sm:w-auto">
-                                <input id="admin-filter-search" oninput="renderAdminList()" type="text" placeholder="Cari tiket / pelapor / jalan..." class="w-full sm:w-56 text-xs border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 text-xs"></i>
-                            </div>
-                            <!-- Perlebar / Kembalikan Tampilan Daftar -->
-                            <button id="btn-queue-wide" onclick="toggleQueueWide()" class="flex items-center justify-center gap-1.5 text-xs font-bold border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-slate-700 shadow-sm hover:border-blue-300 transition" title="Perlebar tampilan daftar antrian">
-                                <i id="wide-icon" class="fa-solid fa-expand text-blue-600"></i>
-                                <span id="wide-label" class="hidden sm:inline">Perlebar</span>
-                            </button>
+                        <div class="relative w-full h-[260px] sm:h-[300px] rounded-xl overflow-hidden border border-slate-200">
+                            <div id="admin-stats-map" class="w-full h-full z-10"></div>
                         </div>
                     </div>
 
-                    <!-- Panel Filter (dapat disembunyikan) -->
-                    <div id="filter-panel" class="hidden px-3 sm:px-4 py-2 bg-slate-50 border-b border-slate-200 shrink-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-[11px] font-black text-slate-500 uppercase tracking-wide hidden sm:inline">Filter:</span>
-                            <button id="ms-btn-status" onclick="toggleMs('status', event)" class="flex items-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white text-slate-700 shadow-sm hover:border-blue-300 transition min-w-[8.5rem] flex-1 sm:flex-none">
-                                <i class="fa-solid fa-circle-half-stroke text-slate-400"></i><span id="ms-label-status" class="truncate">Semua Status</span><i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-auto"></i>
-                            </button>
-                            <button id="ms-btn-severity" onclick="toggleMs('severity', event)" class="flex items-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white text-slate-700 shadow-sm hover:border-blue-300 transition min-w-[8.5rem] flex-1 sm:flex-none">
-                                <i class="fa-solid fa-triangle-exclamation text-slate-400"></i><span id="ms-label-severity" class="truncate">Semua Keparahan</span><i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-auto"></i>
-                            </button>
-                            <button id="ms-btn-day" onclick="toggleMs('day', event)" class="flex items-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white text-slate-700 shadow-sm hover:border-blue-300 transition min-w-[8.5rem] flex-1 sm:flex-none">
-                                <i class="fa-solid fa-calendar-day text-slate-400"></i><span id="ms-label-day" class="truncate">Semua Tanggal</span><i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-auto"></i>
-                            </button>
-                            <button id="ms-btn-month" onclick="toggleMs('month', event)" class="flex items-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white text-slate-700 shadow-sm hover:border-blue-300 transition min-w-[8.5rem] flex-1 sm:flex-none">
-                                <i class="fa-solid fa-calendar text-slate-400"></i><span id="ms-label-month" class="truncate">Semua Bulan</span><i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-auto"></i>
-                            </button>
-                            <button id="ms-btn-year" onclick="toggleMs('year', event)" class="flex items-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white text-slate-700 shadow-sm hover:border-blue-300 transition min-w-[8.5rem] flex-1 sm:flex-none">
-                                <i class="fa-solid fa-calendar-days text-slate-400"></i><span id="ms-label-year" class="truncate">Semua Tahun</span><i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-auto"></i>
-                            </button>
-                            <button id="btn-reset-filters" onclick="resetAllFilters()" class="hidden text-[11px] font-bold text-rose-600 hover:text-rose-800 px-2 py-1.5 rounded-lg hover:bg-rose-50 transition"><i class="fa-solid fa-xmark mr-1"></i>Reset semua filter</button>
-                        </div>
-                        <p class="text-[10.5px] text-slate-400 mt-1.5">Setiap filter dapat dipilih lebih dari satu. Kosong berarti semua.</p>
-                    </div>
-
-                    <!-- Dynamic Unified Content: List Cards OR Map -->
-                    <div id="admin-unified-content-area" class="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-                        
-                        <!-- 1. Container Antrian Laporan (Cards Grid) -->
-                        <div id="dashboard-queue-container" class="flex-1 min-h-0 flex flex-col overflow-hidden p-3 sm:p-4 bg-slate-50/50">
-                            <div id="admin-list-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 overflow-y-auto flex-1 pr-1 pb-4">
-                                <!-- Cards dynamically rendered here -->
-                            </div>
-                            <div id="admin-pagination" class="shrink-0 pt-2 border-t border-slate-200"></div>
-                        </div>
-
-                        <!-- 2. Container Peta Sebaran Surabaya -->
-                        <div id="dashboard-map-container" class="hidden flex-1 min-h-0 relative bg-slate-100 flex-col overflow-hidden p-3">
-                            <div id="admin-distribution-map" class="w-full h-full min-h-[400px]"></div>
-
-                            <!-- Floating Map Legend Card -->
-                            <div class="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 z-[1000] bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-2xl border border-slate-200 text-xs space-y-1.5 max-w-[240px]">
-                                <div class="flex items-center justify-between border-b pb-1.5">
-                                    <p class="font-extrabold text-slate-900 flex items-center gap-1.5">
-                                        <i class="fa-solid fa-map-pin text-blue-600"></i> Legenda Peta
-                                    </p>
-                                    <button onclick="resetMapView()" class="text-blue-600 hover:text-blue-800 text-[10.5px] font-bold flex items-center gap-1">
-                                        <i class="fa-solid fa-compress"></i> Reset
-                                    </button>
+                    <!-- Antrean Pengaduan (Urutan Prioritas) di Bawah Peta -->
+                    <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm space-y-3.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-200">
+                            <h3 class="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-list-ol text-blue-600"></i> Antrean Pengaduan (Urutan Prioritas)
+                            </h3>
+                            
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <div class="relative">
+                                    <input id="stats-filter-search" oninput="renderStatsQueueTable()" type="text" placeholder="Cari tiket / lokasi..." class="text-xs border border-slate-300 rounded-xl pl-8 pr-3 py-1.5 bg-white shadow-xs focus:ring-2 focus:ring-blue-500 w-44 sm:w-56">
+                                    <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 text-xs"></i>
                                 </div>
-                                <div class="flex items-center gap-2">
-                                    <span class="w-3.5 h-3.5 rounded-full bg-rose-500 shadow border-2 border-white inline-block shrink-0"></span>
-                                    <span class="text-slate-700 font-semibold text-[11px]">Kerusakan Berat (Prioritas)</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <span class="w-3.5 h-3.5 rounded-full bg-amber-500 shadow border-2 border-white inline-block shrink-0"></span>
-                                    <span class="text-slate-700 font-semibold text-[11px]">Kerusakan Sedang</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 shadow border-2 border-white inline-block shrink-0"></span>
-                                    <span class="text-slate-700 font-semibold text-[11px]">Perbaikan Selesai</span>
-                                </div>
-                            </div>
-
-                            <!-- Floating Active Stats Badge on Map -->
-                            <div class="absolute top-4 right-4 sm:top-6 sm:right-6 z-[1000] bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-xl shadow-xl border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2">
-                                <i class="fa-solid fa-location-dot text-emerald-600"></i>
-                                <span id="map-marker-count-label">Menampilkan 0 Titik</span>
+                                <select id="stats-filter-status" onchange="renderStatsQueueTable()" class="text-xs font-semibold border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white text-slate-700">
+                                    <option value="">Semua Status</option>
+                                    <option value="diterima">Menunggu Validasi</option>
+                                    <option value="diproses">Diproses</option>
+                                    <option value="selesai">Selesai</option>
+                                    <option value="ditolak">Ditolak</option>
+                                </select>
+                                <select id="stats-filter-priority" onchange="renderStatsQueueTable()" class="text-xs font-semibold border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white text-slate-700">
+                                    <option value="">Semua Prioritas</option>
+                                    <option value="Berat">High priority (Berat)</option>
+                                    <option value="Sedang">Medium priority (Sedang)</option>
+                                    <option value="Ringan">Low priority (Ringan)</option>
+                                </select>
                             </div>
                         </div>
 
+                        <!-- Tabel Antrean Sesuai Gambar -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-slate-500 text-[11px] font-bold">
+                                        <th class="py-2.5 px-3">No. Tiket</th>
+                                        <th class="py-2.5 px-3">Lokasi &amp; UPT</th>
+                                        <th class="py-2.5 px-3">Deteksi AI</th>
+                                        <th class="py-2.5 px-3">Prioritas</th>
+                                        <th class="py-2.5 px-3">Status</th>
+                                        <th class="py-2.5 px-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stats-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+
+                        <div id="stats-pagination" class="pt-2 border-t border-slate-100"></div>
                     </div>
                 </div>
 
-                <!-- ============ SCREEN 3: PETA SEBARAN SURABAYA ============ -->
-                <div id="admin-screen-map" class="hidden flex-1 h-full min-h-0 relative bg-slate-100 flex flex-col overflow-hidden p-3">
-    <!-- Kontainer Peta Utama -->
-    <div id="admin-fullscreen-map" class="w-full h-full min-h-[400px] rounded-2xl overflow-hidden border border-slate-200"></div>
+                <!-- ============ SCREEN 2: ANTRIAN & LAPORAN (5 CARD FILTER CEPAT) ============ -->
+                <div id="admin-screen-dashboard" class="hidden flex-1 h-full min-h-0 flex-col overflow-hidden">
+                    <div class="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 shrink-0">
+                        <!-- 1. Menunggu Validasi (Hanya yang belum diklik valid/tidak valid) -->
+                        <div onclick="filterDashboardQuick('pending')" class="bg-white border border-amber-200 rounded-2xl p-3 shadow-sm cursor-pointer hover:border-amber-400 transition" title="Klik untuk saring laporan yang belum divalidasi">
+                            <span class="text-[10.5px] text-amber-700 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-clock text-amber-500"></i> Menunggu Validasi
+                            </span>
+                            <p id="stat-pending" class="text-xl sm:text-2xl font-black text-amber-800 mt-0.5">0</p>
+                            <span class="text-[9.5px] text-amber-600 block truncate">Perlu verifikasi awal</span>
+                        </div>
 
-    <!-- Floating Map Legend Card -->
-    <div class="absolute bottom-6 left-6 z-[1000] bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-2xl border border-slate-200 text-xs space-y-1.5 max-w-[240px]">
-        <div class="flex items-center justify-between border-b pb-1.5">
-            <p class="font-extrabold text-slate-900 flex items-center gap-1.5">
-                <i class="fa-solid fa-map-pin text-blue-600"></i> Legenda Peta
-            </p>
-            <button onclick="resetMapView()" class="text-blue-600 hover:text-blue-800 text-[10.5px] font-bold flex items-center gap-1">
-                <i class="fa-solid fa-compress"></i> Reset
-            </button>
-        </div>
-        <div class="flex items-center gap-2">
-            <span class="w-3.5 h-3.5 rounded-full bg-rose-500 shadow border-2 border-white inline-block shrink-0"></span>
-            <span class="text-slate-700 font-semibold text-[11px]">Kerusakan Berat (Prioritas)</span>
-        </div>
-        <div class="flex items-center gap-2">
-            <span class="w-3.5 h-3.5 rounded-full bg-amber-500 shadow border-2 border-white inline-block shrink-0"></span>
-            <span class="text-slate-700 font-semibold text-[11px]">Kerusakan Sedang</span>
-        </div>
-        <div class="flex items-center gap-2">
-            <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 shadow border-2 border-white inline-block shrink-0"></span>
-            <span class="text-slate-700 font-semibold text-[11px]">Perbaikan Selesai</span>
-        </div>
-    </div>
+                        <!-- 2. Diproses UPT -->
+                        <div onclick="filterDashboardQuick('diproses')" class="bg-white border border-sky-200 rounded-2xl p-3 shadow-sm cursor-pointer hover:border-sky-400 transition" title="Klik untuk saring laporan diproses">
+                            <span class="text-[10.5px] text-sky-700 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-truck-pickup text-sky-500"></i> Diproses UPT
+                            </span>
+                            <p id="stat-diproses" class="text-xl sm:text-2xl font-black text-sky-800 mt-0.5">0</p>
+                            <span class="text-[9.5px] text-sky-600 block truncate">Sedang ditangani tim</span>
+                        </div>
 
-    <!-- Floating Active Stats Badge on Map -->
-    <div class="absolute top-6 right-6 z-[1000] bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-xl shadow-xl border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2">
-        <i class="fa-solid fa-location-dot text-emerald-600"></i>
-        <span id="map-marker-count-label">Menampilkan Titik Sebaran</span>
-    </div>
-</div>
+                        <!-- 3. Kerusakan Berat -->
+                        <div onclick="filterBySeverity('Berat')" class="bg-white border border-rose-200 rounded-2xl p-3 shadow-sm cursor-pointer hover:border-rose-400 transition" title="Klik untuk saring kerusakan berat">
+                            <span class="text-[10.5px] text-rose-700 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-bolt text-rose-500"></i> Kerusakan Berat
+                            </span>
+                            <p id="stat-berat" class="text-xl sm:text-2xl font-black text-rose-800 mt-0.5">0</p>
+                            <span class="text-[9.5px] text-rose-600 block truncate">Prioritas darurat</span>
+                        </div>
 
-                <!-- ============ SCREEN 4: HASIL SARAN DAN MASUKAN ============ -->
+                        <!-- 4. Kerusakan Sedang -->
+                        <div onclick="filterBySeverity('Sedang')" class="bg-white border border-orange-200 rounded-2xl p-3 shadow-sm cursor-pointer hover:border-orange-400 transition" title="Klik untuk saring kerusakan sedang">
+                            <span class="text-[10.5px] text-orange-700 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-triangle-exclamation text-orange-500"></i> Kerusakan Sedang
+                            </span>
+                            <p id="stat-sedang" class="text-xl sm:text-2xl font-black text-orange-800 mt-0.5">0</p>
+                            <span class="text-[9.5px] text-orange-600 block truncate">Perlu penanganan cepat</span>
+                        </div>
+
+                        <!-- 5. Kerusakan Ringan -->
+                        <div onclick="filterBySeverity('Ringan')" class="bg-white border border-emerald-200 rounded-2xl p-3 shadow-sm cursor-pointer hover:border-emerald-400 transition col-span-2 sm:col-span-1" title="Klik untuk saring kerusakan ringan">
+                            <span class="text-[10.5px] text-emerald-700 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-road text-emerald-500"></i> Kerusakan Ringan
+                            </span>
+                            <p id="stat-ringan" class="text-xl sm:text-2xl font-black text-emerald-800 mt-0.5">0</p>
+                            <span class="text-[9.5px] text-emerald-600 block truncate">Pemeliharaan rutin</span>
+                        </div>
+                    </div>
+
+                    <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap border-b border-slate-200 shrink-0">
+                        <div class="relative w-full sm:w-auto">
+                            <input id="admin-filter-search" oninput="renderAdminList()" type="text" placeholder="Cari tiket / pelapor / jalan..." class="w-full sm:w-64 text-xs border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 text-xs"></i>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="filterDashboardQuick('all')" class="text-xs font-semibold px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl border border-slate-200 text-slate-700 transition">
+                                Reset Filter
+                            </button>
+                            <select id="admin-filter-sort" onchange="renderAdminList()" class="text-xs font-bold border border-blue-300 bg-blue-50 text-blue-900 rounded-xl px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                                <option value="newest">🕒 Terbaru Masuk</option>
+                                <option value="oldest">🕓 Terlama Masuk</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="dashboard-queue-container" class="flex-1 min-h-0 flex flex-col overflow-hidden p-3 sm:p-4 bg-slate-50/50">
+                        <div id="admin-list-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 overflow-y-auto flex-1 pr-1 pb-4"></div>
+                        <div id="admin-pagination" class="shrink-0 pt-2 border-t border-slate-200"></div>
+                    </div>
+                </div>
+
+                <!-- ============ SCREEN 3: HASIL SARAN DAN MASUKAN ============ -->
                 <div id="admin-screen-feedback" class="hidden flex-1 h-full min-h-0 flex-col overflow-hidden bg-slate-50">
                     <div class="p-4 bg-white border-b border-slate-200 flex items-center justify-between flex-wrap gap-3 shrink-0">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
                                 <i class="fa-solid fa-comments text-amber-500"></i> Hasil Saran &amp; Masukan Masyarakat
                             </h3>
-                            <p class="text-xs text-slate-500">
-                                Rekapitulasi evaluasi kepuasan, rating bintang, dan masukan masyarakat atas penanganan jalan rusak.
-                            </p>
+                            <p class="text-xs text-slate-500">Rekapitulasi evaluasi kepuasan dan rating bintang penanganan jalan rusak.</p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span id="feedback-summary-pill" class="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold px-3 py-1 rounded-xl">
-                                0 Masukan Masuk
-                            </span>
-                        </div>
+                        <span id="feedback-summary-pill" class="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold px-3 py-1 rounded-xl">0 Masukan Masuk</span>
                     </div>
-
-                    <div class="flex-1 p-4 overflow-y-auto space-y-3" id="feedback-list-container">
-                        <div class="p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">
-                            <i class="fa-regular fa-comment-dots text-3xl mb-2 text-slate-300 block"></i>
-                            Memuat data evaluasi dan masukan warga...
-                        </div>
-                    </div>
+                    <div class="flex-1 p-4 overflow-y-auto space-y-3" id="feedback-list-container"></div>
                 </div>
 
-                <!-- ============ SCREEN 5: LOG AUDIT TINDAKAN & AKUNTABILITAS ============ -->
+                <!-- ============ SCREEN 4: LOG AUDIT TINDAKAN ============ -->
                 <div id="admin-screen-audit" class="hidden flex-1 h-full min-h-0 flex-col overflow-hidden bg-slate-50">
                     <div class="p-4 bg-white border-b border-slate-200 flex items-center justify-between flex-wrap gap-3 shrink-0">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
                                 <i class="fa-solid fa-clock-rotate-left text-amber-600"></i> Log Audit Tindakan &amp; Akuntabilitas Sistem
                             </h3>
-                            <p class="text-xs text-slate-500">
-                                Mencatat seluruh rekam jejak pengubahan status, delegasi UPT, verifikasi model ML, dan ekspor data secara transparan.
-                            </p>
+                            <p class="text-xs text-slate-500">Mencatat seluruh rekam jejak pengubahan status, delegasi UPT, dan verifikasi.</p>
                         </div>
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <input id="audit-filter-search" oninput="renderAuditLogList()" type="text" placeholder="Cari aksi / tiket / petugas..." class="text-xs border border-slate-200 rounded-xl px-3 py-1.5 bg-white w-full sm:w-56 shadow-sm focus:ring-2 focus:ring-blue-500">
-                            <button onclick="clearAuditSearch()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold">
-                                <i class="fa-solid fa-rotate-left"></i> Reset
-                            </button>
-                        </div>
+                        <input id="audit-filter-search" oninput="renderAuditLogList()" type="text" placeholder="Cari aksi / tiket / petugas..." class="text-xs border border-slate-200 rounded-xl px-3 py-1.5 bg-white w-full sm:w-56 shadow-sm focus:ring-2 focus:ring-blue-500">
                     </div>
-
-                    <div class="flex-1 p-4 overflow-y-auto space-y-2.5" id="audit-log-container">
-                        <!-- Audit entries dynamically populated -->
-                    </div>
+                    <div class="flex-1 p-4 overflow-y-auto space-y-2.5" id="audit-log-container"></div>
                     <div id="audit-pagination" class="shrink-0 bg-white border-t border-slate-200 px-4 py-2.5"></div>
                 </div>
 
-                <!-- ============ WORKSTATION SCREEN: DETAIL LAPORAN & VERIFIKASI ML ============ -->
+                <!-- ============ WORKSTATION SCREEN: DETAIL LAPORAN & FLOW VERIFIKASI ============ -->
                 <div id="admin-screen-detail" class="hidden flex-1 h-full min-h-0 flex-col overflow-y-auto">
-                    <!-- Detail Top Header Bar -->
                     <div class="bg-white border-b border-slate-200 px-3 sm:px-4 py-3 flex flex-wrap gap-2 items-center justify-between shrink-0 sticky top-0 z-20 shadow-sm">
                         <button onclick="closeAdminDetail()" class="text-slate-600 hover:text-slate-900 text-xs font-bold flex items-center gap-2 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition">
                             <i class="fa-solid fa-arrow-left"></i>
@@ -640,66 +456,47 @@
                         </div>
                     </div>
 
-                    <!-- Workstation 2 Kolom Layout -->
                     <div class="p-3.5 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
                         
-                        <!-- Kolom Kiri (Foto & Bounding Box ML) -->
+                        <!-- Kolom Kiri: Foto, Bounding Box ML -->
                         <div class="lg:col-span-5 space-y-3">
                             <div class="bg-slate-900 rounded-3xl overflow-hidden border border-slate-700 shadow-xl relative aspect-square flex items-center justify-center">
                                 <img id="admin-detail-photo" src="" class="w-full h-full object-cover" alt="Foto kerusakan jalan">
-                                
-                                <!-- Bounding Box Overlay Layer -->
                                 <div id="admin-bbox-overlay" class="absolute inset-0 pointer-events-none"></div>
-
-                                <!-- ML Processing Loading Spinner -->
-                                <div id="admin-ml-processing-badge" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-white z-40">
-                                    <div class="w-10 h-10 rounded-full border-4 border-sky-400 border-t-transparent animate-spin"></div>
-                                    <div class="text-center">
-                                        <p class="text-xs font-extrabold text-white">Memproses dengan Model ML...</p>
-                                        <p class="text-[10px] text-sky-300 font-mono">Deteksi Objek YOLO/RDD</p>
-                                    </div>
-                                </div>
                             </div>
 
-                            <!-- Kontrol Overlay Bounding Box -->
-                            <div class="flex gap-2">
-                                <button onclick="toggleBboxOverlay()" id="btn-toggle-bbox" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-sm border border-slate-200">
-                                    <i class="fa-solid fa-vector-square text-purple-600"></i>
-                                    <span>Sembunyikan Bounding Box</span>
-                                </button>
-                                <button onclick="highlightDetailOnMap()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 border border-emerald-200">
-                                    <i class="fa-solid fa-map-location-dot"></i>
-                                    <span>Buka di Peta</span>
-                                </button>
-                            </div>
+                            <button onclick="toggleBboxOverlay()" id="btn-toggle-bbox" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-sm border border-slate-200">
+                                <i class="fa-solid fa-vector-square text-purple-600"></i>
+                                <span>Sembunyikan Bounding Box</span>
+                            </button>
 
-                            <!-- Referensi Klasifikasi Dataset RDD -->
+                            <!-- Panduan Kode Kerusakan -->
                             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2 text-[11px]">
                                 <span class="font-bold text-slate-800 block text-xs flex items-center gap-1.5">
-                                    <i class="fa-solid fa-circle-info text-blue-500"></i> Panduan Kode Kerusakan (RDD Standard)
+                                    <i class="fa-solid fa-circle-info text-blue-500"></i> Panduan Kode Kerusakan
                                 </span>
                                 <div class="grid grid-cols-2 gap-2 text-[10px]">
                                     <div class="bg-white p-2 rounded-lg border border-slate-200">
                                         <strong class="text-emerald-700 block">D00 &middot; Retak Memanjang</strong>
-                                        <span class="text-slate-500">Longitudinal Crack (Sedang)</span>
+                                        <span class="text-slate-500">Kategori Sedang</span>
                                     </div>
                                     <div class="bg-white p-2 rounded-lg border border-slate-200">
                                         <strong class="text-amber-700 block">D10 &middot; Retak Melintang</strong>
-                                        <span class="text-slate-500">Transverse Crack (Sedang)</span>
+                                        <span class="text-slate-500">Kategori Sedang</span>
                                     </div>
                                     <div class="bg-white p-2 rounded-lg border border-slate-200">
                                         <strong class="text-orange-700 block">D20 &middot; Retak Buaya</strong>
-                                        <span class="text-slate-500">Alligator Crack (Berat)</span>
+                                        <span class="text-slate-500">Kategori Berat</span>
                                     </div>
                                     <div class="bg-white p-2 rounded-lg border border-slate-200">
                                         <strong class="text-rose-700 block">D40 &middot; Lubang Jalan</strong>
-                                        <span class="text-slate-500">Pothole (Berat)</span>
+                                        <span class="text-slate-500">Kategori Berat</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Kolom Kanan (Hasil ML, Data Pelapor, Verifikasi Human-in-the-Loop, & Aksi) -->
+                        <!-- Kolom Kanan: Hasil AI, Data Laporan, Validasi, Alur Penanganan & Riwayat -->
                         <div class="lg:col-span-7 space-y-4">
                             
                             <!-- Hasil Analisis ML Card -->
@@ -709,26 +506,15 @@
                                         <i class="fa-solid fa-microchip text-purple-600"></i> Hasil Deteksi Machine Learning
                                     </h3>
                                     <span id="ml-badge-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
-                                        AI Pipeline Done
+                                        AI Terdeteksi
                                     </span>
                                 </div>
-                                <div id="admin-ml-summary-body" class="text-xs text-slate-600 leading-relaxed">
-                                    Memuat hasil inferensi...
-                                </div>
-                                
-                                <!-- Detections List -->
+                                <div id="admin-ml-summary-body" class="text-xs text-slate-600 leading-relaxed">Memuat hasil deteksi...</div>
                                 <div id="admin-ml-detections" class="space-y-2 pt-1"></div>
                             </div>
 
                             <!-- Data Pelaporan & Lokasi Geospasial -->
                             <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5 text-xs">
-                                <div class="flex items-center justify-between border-b pb-2">
-                                    <h3 class="text-xs font-black text-slate-900">Data Pelaporan &amp; Ruas Jalan</h3>
-                                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                                        <i class="fa-solid fa-wand-magic-sparkles text-emerald-600"></i> Auto-assigned via GPS
-                                    </span>
-                                </div>
-                                
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11.5px]">
                                     <div>
                                         <span class="text-slate-400 block text-[10.5px]">Nama Pelapor:</span>
@@ -750,137 +536,181 @@
 
                                 <div class="pt-2 border-t border-slate-100">
                                     <span class="text-slate-400 block text-[10.5px] mb-0.5">Keterangan / Deskripsi dari Warga:</span>
-                                    <p id="admin-detail-keterangan" class="text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11.5px] leading-relaxed">
-                                        -
-                                    </p>
+                                    <p id="admin-detail-keterangan" class="text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11.5px] leading-relaxed">-</p>
                                 </div>
                             </div>
 
-                            <!-- Verifikasi Human-in-the-Loop oleh Admin (Alur Berurutan) -->
+                            <!-- ================= TAHAP 1: VALIDASI AWAL LAPORAN ================= -->
                             <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm space-y-3.5">
-                                <div class="flex items-center justify-between">
+                                <div class="flex items-center justify-between border-b pb-2">
                                     <div>
                                         <h3 class="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                                            <i class="fa-solid fa-user-check text-blue-600"></i> Verifikasi Keputusan Petugas (Human-in-the-Loop)
+                                            <i class="fa-solid fa-shield-halved text-blue-600"></i> Verifikasi Validitas Laporan
                                         </h3>
-                                        <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                                            Alur berurutan: Verifikasi ML &rarr; Penugasan UPT &rarr; Selesai Dikerjakan.
-                                        </p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Periksa apakah foto benar menunjukkan kerusakan jalan nyata.</p>
                                     </div>
-                                    <span id="workflow-step-pill" class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                                        Langkah 1 / 3
+                                    <span id="initial-validation-pill" class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                                        Menunggu Validasi
                                     </span>
                                 </div>
 
-                                <!-- VISUAL SEQUENTIAL STEPPER -->
-                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-                                    <div class="grid grid-cols-3 gap-2 text-center text-[10.5px]">
-                                        <!-- Step 1: Verifikasi ML -->
-                                        <div id="step-col-1" class="p-2 rounded-lg border bg-white border-blue-400 shadow-xs flex flex-col items-center transition-all">
-                                            <div id="step-icon-container-1" class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-black mb-1">
-                                                1
-                                            </div>
-                                            <span class="font-extrabold text-slate-800 leading-tight">1. Verifikasi ML</span>
-                                            <span id="step-sub-1" class="text-[9.5px] text-blue-600 font-semibold mt-0.5">Wajib Pertama</span>
+                                <!-- Tombol Valid vs Tidak Valid -->
+                                <div id="initial-validation-buttons" class="grid grid-cols-2 gap-2.5">
+                                    <button type="button" onclick="adminSetInitialValidation(true)" id="btn-val-valid" class="p-3 rounded-xl border-2 border-slate-200 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/50 transition text-left flex items-start gap-2.5 group">
+                                        <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-black shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition">
+                                            <i class="fa-solid fa-check"></i>
+                                        </span>
+                                        <div>
+                                            <strong class="text-xs font-bold text-slate-800 block group-hover:text-emerald-800">Laporan Valid</strong>
+                                            <span class="text-[10px] text-slate-500 block leading-tight">Foto kerusakan jalan asli &amp; jelas</span>
                                         </div>
+                                    </button>
 
-                                        <!-- Step 2: Penugasan UPT -->
-                                        <div id="step-col-2" class="p-2 rounded-lg border bg-slate-100 border-slate-200 opacity-60 flex flex-col items-center transition-all">
-                                            <div id="step-icon-container-2" class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-black mb-1">
-                                                2
-                                            </div>
-                                            <span class="font-bold text-slate-700 leading-tight">2. Tugaskan UPT</span>
-                                            <span id="step-sub-2" class="text-[9.5px] text-slate-400 mt-0.5">Terkunci</span>
+                                    <button type="button" onclick="adminSetInitialValidation(false)" id="btn-val-invalid" class="p-3 rounded-xl border-2 border-slate-200 hover:border-rose-500 bg-slate-50 hover:bg-rose-50/50 transition text-left flex items-start gap-2.5 group">
+                                        <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs font-black shrink-0 group-hover:bg-rose-600 group-hover:text-white transition">
+                                            <i class="fa-solid fa-ban"></i>
+                                        </span>
+                                        <div>
+                                            <strong class="text-xs font-bold text-slate-800 block group-hover:text-rose-800">Tidak Valid / Tolak</strong>
+                                            <span class="text-[10px] text-slate-500 block leading-tight">Foto blur / bukan jalan / tidak jelas</span>
                                         </div>
+                                    </button>
+                                </div>
 
-                                        <!-- Step 3: Selesai Perbaikan -->
-                                        <div id="step-col-3" class="p-2 rounded-lg border bg-slate-100 border-slate-200 opacity-60 flex flex-col items-center transition-all">
-                                            <div id="step-icon-container-3" class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-black mb-1">
-                                                3
-                                            </div>
-                                            <span class="font-bold text-slate-700 leading-tight">3. Selesai Kerja</span>
-                                            <span id="step-sub-3" class="text-[9.5px] text-slate-400 mt-0.5">Terkunci</span>
-                                        </div>
+                                <!-- Box Alasan Penolakan Jika Tidak Valid -->
+                                <div id="box-reject-reason" class="hidden bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-2">
+                                    <span class="text-xs font-bold text-rose-900 block flex items-center gap-1.5">
+                                        <i class="fa-solid fa-triangle-exclamation text-rose-600"></i> Catatan Alasan Penolakan Laporan:
+                                    </span>
+                                    <select onchange="document.getElementById('reject-notes').value = this.value;" class="w-full text-xs font-semibold border border-rose-200 rounded-xl px-2.5 py-1.5 bg-white text-slate-700">
+                                        <option value="">-- Pilih Template Alasan --</option>
+                                        <option value="Gambar yang dikirimkan bukan merupakan gambar kerusakan jalan.">Bukan Gambar Kerusakan Jalan</option>
+                                        <option value="Foto kerusakan jalan buram / blur / tidak jelas sehingga tidak dapat diverifikasi.">Foto Blur / Buram / Tidak Jelas</option>
+                                        <option value="Lokasi jalan atau objek yang difoto berada di luar kewenangan Pemerintah Provinsi Jawa Timur.">Di Luar Kewenangan PU</option>
+                                    </select>
+                                    <textarea id="reject-notes" rows="2" placeholder="Tuliskan keterangan detail mengapa laporan ini ditolak..." class="w-full text-xs bg-white border border-rose-200 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 leading-relaxed"></textarea>
+                                    <div class="flex justify-end gap-2 pt-1">
+                                        <button type="button" onclick="cancelRejectValidation()" class="bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200">Batal</button>
+                                        <button type="button" onclick="submitRejectReport()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-4 py-1.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                                            <i class="fa-solid fa-ban"></i> Konfirmasi Penolakan Laporan
+                                        </button>
                                     </div>
+                                </div>
+                            </div>
 
-                                    <!-- Workflow Hint / Guidance Notice -->
-                                    <div id="workflow-hint-box" class="mt-2 text-[11px] p-2.5 rounded-lg flex items-start gap-2 bg-amber-50 text-amber-900 border border-amber-200 transition-all">
-                                        <i id="workflow-hint-icon" class="fa-solid fa-circle-exclamation text-amber-600 mt-0.5 shrink-0 text-xs"></i>
-                                        <span id="workflow-hint-text" class="leading-snug">
-                                            <strong>Langkah 1:</strong> Lakukan verifikasi keputusan model ML terlebih dahulu (Pilih <em>Hasil Sesuai</em> atau <em>Tidak Sesuai</em>) sebelum tombol penugasan ke UPT dapat digunakan.
+                            <!-- ================= TAHAP 2: ALUR JIKA VALID (BERTAHAP) ================= -->
+                            <div id="valid-workflow-wrapper" class="hidden bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+                                
+                                <!-- FORM 1: Penyesuaian Tingkat Keparahan / Bobot Kerusakan -->
+                                <div id="box-severity-step" class="space-y-3 pb-3 border-b border-slate-200">
+                                    <div class="flex items-center justify-between">
+                                        <h4 class="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                                            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10.5px] font-bold">1</span>
+                                            <span>Penyesuaian Tingkat Keparahan / Bobot Kerusakan</span>
+                                        </h4>
+                                        <span id="severity-saved-pill" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Tersimpan
                                         </span>
                                     </div>
-                                </div>
-
-                                <!-- Decision Buttons: Sesuai vs Tidak Sesuai -->
-                                <div id="admin-verify-choice-row" class="flex gap-2">
-                                    <button onclick="adminVerifyMl(true)" id="btn-admin-verify-correct" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
-                                        <i class="fa-solid fa-check-double"></i>
-                                        <span>Hasil Sesuai (Disetujui)</span>
-                                    </button>
-                                    <button onclick="adminVerifyMl(false)" id="btn-admin-verify-wrong" class="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold text-xs py-2.5 rounded-xl border border-rose-300 transition flex items-center justify-center gap-1.5">
-                                        <i class="fa-solid fa-triangle-exclamation"></i>
-                                        <span>Tidak Sesuai (Koreksi)</span>
-                                    </button>
-                                </div>
-
-                                <!-- Result Badge -->
-                                <div id="admin-verify-result-badge" class="hidden text-xs font-bold px-3 py-2.5 rounded-xl border items-center justify-between gap-2">
-                                    <div id="admin-verify-result-text" class="flex items-center gap-2"></div>
-                                    <button onclick="adminResetVerification()" class="text-[10.5px] font-semibold text-slate-600 hover:text-blue-700 underline shrink-0">
-                                        Ubah Keputusan
-                                    </button>
-                                </div>
-
-                                <!-- Manual Override Form (Muncul jika Tidak Sesuai) -->
-                                <div id="admin-manual-severity-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
-                                    <p class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                                        <i class="fa-solid fa-pen-to-square text-amber-600"></i> Isi Tingkat Kerusakan Secara Manual
+                                    <p class="text-[11px] text-slate-500 leading-snug">
+                                        Periksa hasil deteksi AI. Jika tingkat kerusakan belum sesuai, sesuaikan bobot kerusakan lalu klik <b>Simpan Kerusakan</b>:
                                     </p>
-                                    <p class="text-[10.5px] text-amber-700 leading-snug">
-                                        Karena hasil analisis ML dinilai tidak sesuai, tentukan tingkat keparahan yang benar berdasarkan inspeksi petugas lalu klik <strong>Simpan Koreksi</strong>:
-                                    </p>
-                                    <div class="flex gap-2">
-                                        <select id="admin-manual-severity-select" class="flex-1 text-xs font-bold border border-amber-300 rounded-xl px-3 py-2 bg-white text-slate-800">
+                                    
+                                    <div class="flex flex-col sm:flex-row gap-2.5">
+                                        <select id="admin-manual-severity-select" class="flex-1 text-xs font-bold border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500">
                                             <option value="Ringan">Ringan (Perbaikan Rutin)</option>
                                             <option value="Sedang">Sedang (Perlu Penanganan Cepat)</option>
                                             <option value="Berat">Berat (Prioritas Darurat)</option>
                                         </select>
-                                        <button onclick="adminSaveManualSeverity()" class="bg-amber-600 hover:bg-amber-700 text-white font-black text-xs px-4 rounded-xl transition shadow-sm flex items-center gap-1.5 shrink-0">
+                                        <button type="button" onclick="adminSaveSeverityStep(event)" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition shadow-xs flex items-center justify-center gap-1.5 shrink-0">
                                             <i class="fa-solid fa-floppy-disk"></i>
-                                            <span>Simpan Koreksi</span>
+                                            <span>Simpan Kerusakan</span>
                                         </button>
                                     </div>
                                 </div>
 
-                                <!-- Sequential Status Action Buttons -->
-                                <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
-                                    <!-- Tombol 1: Tugaskan ke UPT (Diproses) -->
-                                    <button id="btn-action-assign" onclick="handleAssignUptAction()" class="flex-1 font-bold text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200" title="Verifikasi keputusan ML terlebih dahulu">
-                                        <i class="fa-solid fa-screwdriver-wrench"></i>
-                                        <span id="btn-action-assign-text">Tugaskan ke UPT (Diproses)</span>
-                                    </button>
+                                <!-- FORM 2: Status Penanganan & Tindak Lanjut UPT (MUNCUL SETELAH SIMPAN KERUSAKAN) -->
+                                <div id="box-handling-step" class="hidden space-y-4 pt-1">
+                                    <h4 class="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10.5px] font-bold">2</span>
+                                        <span>Status Penanganan &amp; Tindak Lanjut UPT</span>
+                                    </h4>
 
-                                    <!-- Tombol 2: Tandai Selesai Dikerjakan -->
-                                    <button id="btn-action-complete" onclick="handleCompleteAction()" class="flex-1 font-bold text-xs py-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200" title="Tugaskan ke UPT terlebih dahulu">
-                                        <i class="fa-solid fa-circle-check"></i>
-                                        <span id="btn-action-complete-text">Tandai Selesai Dikerjakan</span>
-                                    </button>
+                                    <div class="space-y-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Penanganan Laporan</label>
+                                            <select id="admin-status-select" onchange="onHandlingStatusChange()" class="w-full text-xs font-bold border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500">
+                                                <option value="diterima">Diterima (Menunggu Penugasan)</option>
+                                                <option value="diproses">Ditugaskan ke UPT (Sedang Diproses)</option>
+                                                <option value="selesai">Selesai (Perbaikan Tuntas)</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                                                Catatan Teknis Jenis Kerusakan Aktual untuk Tim UPT
+                                            </label>
+                                            <textarea id="admin-technical-notes" rows="2" placeholder="Catatan teknis untuk UPT (contoh: Aktual di lapangan adalah D40 lubang berdiameter 40cm, bawa material patching hotmix)..." class="w-full text-xs bg-white border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 leading-relaxed"></textarea>
+                                        </div>
+
+                                        <!-- Upload Gambar Bukti Lapangan -->
+                                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                                    <i class="fa-solid fa-camera text-blue-600"></i> Unggah Gambar Bukti Lapangan
+                                                    <span id="evidence-mandatory-tag" class="hidden text-rose-600 font-extrabold text-[10px] bg-rose-50 border border-rose-200 px-1.5 py-0.2 rounded">*Wajib</span>
+                                                </span>
+                                                <span id="evidence-upload-status" class="text-[10px] text-slate-500 font-semibold">Belum ada foto</span>
+                                            </div>
+
+                                            <button type="button" onclick="openEvidenceModal()" class="w-full bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs py-2 rounded-xl border border-slate-300 transition flex items-center justify-center gap-2 shadow-xs">
+                                                <i class="fa-solid fa-camera text-sky-600"></i>
+                                                <span id="btn-ev-upload-txt">Ambil / Unggah Foto Bukti</span>
+                                            </button>
+
+                                            <!-- Pratinjau Foto Bukti -->
+                                            <div id="evidence-preview-box" class="hidden p-2 bg-white border border-slate-200 rounded-lg flex items-center gap-3">
+                                                <img id="evidence-preview-thumb" src="" class="w-12 h-12 rounded-lg object-cover border border-slate-300 shrink-0" alt="Bukti">
+                                                <div class="text-xs min-w-0 flex-1">
+                                                    <b class="text-emerald-700 block text-[11px]">✓ Bukti Foto Terpilih</b>
+                                                    <span id="evidence-preview-time" class="text-[10px] text-slate-400 block font-mono"></span>
+                                                </div>
+                                                <button type="button" onclick="openEvidenceModal()" class="text-[11px] text-blue-600 hover:underline font-semibold shrink-0">Ubah</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex justify-end pt-2">
+                                        <button type="button" onclick="adminSubmitHandlingDecision(event)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-6 py-2.5 rounded-xl transition shadow-sm flex items-center gap-1.5">
+                                            <i class="fa-solid fa-floppy-disk"></i>
+                                            <span>Simpan &amp; Perbarui Status</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
-                            <button id="btn-delete-ticket" onclick="openDeleteTicket(currentAdminTicketId)" class="hidden w-full bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs py-2.5 rounded-xl transition items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can"></i> Hapus Laporan (Sudah Selesai Ditangani)</button>
+                            <button id="btn-delete-ticket" onclick="openDeleteTicket(currentAdminTicketId)" class="hidden w-full bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs py-2.5 rounded-xl transition items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-trash-can"></i> Hapus Laporan (Sudah Selesai Ditangani)
+                            </button>
+
                             <!-- Galeri Bukti Lapangan -->
                             <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-                                <h3 class="font-black text-xs text-slate-900 flex items-center gap-2"><i class="fa-solid fa-images text-blue-600"></i> Bukti Foto Lapangan <span id="evidence-count-pill" class="ml-auto text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">1/3</span></h3>
+                                <h3 class="font-black text-xs text-slate-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-images text-blue-600"></i> Bukti Foto Lapangan 
+                                    <span id="evidence-count-pill" class="ml-auto text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">1/3</span>
+                                </h3>
                                 <div id="admin-evidence-gallery" class="grid grid-cols-3 gap-2"></div>
                             </div>
-                            <!-- Mini Log Audit Khusus Tiket Ini -->
-                            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2">
-                                <h3 class="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> Riwayat Audit Tindakan Tiket Ini
-                                </h3>
-                                <div id="admin-ticket-mini-audit" class="space-y-2 text-xs"></div>
+
+                            <!-- RIWAYAT PENGERJAAN & STATUS PENGADUAN (report_status_history) -->
+                            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+                                <div class="flex items-center justify-between border-b pb-2">
+                                    <h3 class="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-clock-rotate-left text-blue-600"></i> Riwayat Pengerjaan &amp; Status Pengaduan
+                                    </h3>
+                                    <span class="text-[10px] text-slate-400 font-mono">Status Timeline</span>
+                                </div>
+                                <div id="admin-ticket-status-history" class="space-y-2 text-xs"></div>
                             </div>
 
                         </div>
@@ -891,44 +721,30 @@
         </div>
     </div>
 
-    <!-- ================= MODAL: CETAK LAPORAN RESMI BERKOP SURAT (FITUR 5) ================= -->
+    <!-- MODAL: CETAK LAPORAN RESMI BERKOP SURAT -->
     <div id="admin-print-modal" class="hidden fixed inset-0 z-[9999] bg-slate-900/75 backdrop-blur-sm overflow-y-auto p-4 sm:p-8 flex justify-center items-start">
         <div class="bg-white rounded-3xl shadow-2xl border border-slate-300 w-full max-w-4xl p-6 sm:p-10 space-y-6 text-slate-900 my-4">
-            
-            <!-- Tombol Aksi Cetak (Disembunyikan saat window.print) -->
             <div class="print-hide flex items-center justify-between pb-3 border-b border-slate-200">
                 <button onclick="closePrintOfficialReportModal()" class="text-slate-600 hover:text-slate-900 font-bold text-xs flex items-center gap-2 bg-slate-100 px-3 py-2 rounded-xl transition">
                     <i class="fa-solid fa-arrow-left"></i>
-                    <span>Kembali ke Panel Admin</span>
+                    <span>Kembali</span>
                 </button>
-                <div class="flex items-center gap-2">
-                    <button onclick="exportTicketsToCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow-sm">
-                        <i class="fa-solid fa-file-excel"></i> Unduh CSV
-                    </button>
-                    <button onclick="triggerPrintOfficialReport()" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs px-4 py-2 rounded-xl transition flex items-center gap-2 shadow-md">
-                        <i class="fa-solid fa-print"></i> Cetak / Simpan PDF
-                    </button>
-                </div>
+                <button onclick="triggerPrintOfficialReport()" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs px-4 py-2 rounded-xl transition flex items-center gap-2 shadow-md">
+                    <i class="fa-solid fa-print"></i> Cetak PDF
+                </button>
             </div>
-
-            <!-- KOP SURAT RESMI PEMERINTAH PROVINSI JAWA TIMUR -->
             <div class="border-b-4 border-double border-slate-900 pb-3 flex items-center gap-4 text-center sm:text-left">
                 <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo Pemprov Jatim" class="w-20 h-20 object-contain shrink-0 mx-auto sm:mx-0">
                 <div class="flex-1 text-center">
                     <h2 class="text-xs sm:text-sm font-bold tracking-wider text-slate-700 uppercase">Pemerintah Provinsi Jawa Timur</h2>
                     <h1 class="text-base sm:text-xl font-black text-slate-900 uppercase tracking-tight">Dinas Pekerjaan Umum Bina Marga</h1>
                     <p class="text-[11px] text-slate-600">Jl. Gayung Kebonsari No. 167, Gayungan, Surabaya, Jawa Timur 60235</p>
-                    <p class="text-[10px] text-slate-500">Telepon: (031) 8290186 &middot; Laman: www.dpubm.jatimprov.go.id &middot; Email: dpubm@jatimprov.go.id</p>
                 </div>
             </div>
-
-            <!-- JUDUL LAPORAN -->
             <div class="text-center space-y-1">
                 <h3 class="text-sm sm:text-base font-black uppercase tracking-wide underline">Rekapitulasi Laporan Pengaduan Kerusakan Jalan &amp; Jembatan</h3>
-                <p class="text-xs text-slate-600" id="print-doc-period">Periode: September 2026 &middot; Wilayah Kerja Kota Surabaya &amp; Jawa Timur</p>
+                <p class="text-xs text-slate-600" id="print-doc-period">Wilayah Kerja Kota Surabaya &amp; Jawa Timur</p>
             </div>
-
-            <!-- RINGKASAN METRIK CETAK -->
             <div class="grid grid-cols-4 gap-2 text-center text-xs">
                 <div class="p-2 border rounded-xl bg-slate-50">
                     <span class="block text-[10px] text-slate-500 font-semibold">Total Pengaduan</span>
@@ -947,51 +763,43 @@
                     <strong id="print-stat-selesai" class="text-sm font-black text-emerald-800">0</strong>
                 </div>
             </div>
-
-            <!-- TABEL DETAIL CETAK RESMI -->
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto pt-2">
                 <table class="w-full text-[11px] border border-slate-300 border-collapse">
                     <thead>
                         <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
                             <th class="border border-slate-300 p-2 text-center w-8">No</th>
                             <th class="border border-slate-300 p-2 text-left">Nomor Tiket</th>
                             <th class="border border-slate-300 p-2 text-left">Nama Pelapor</th>
-                            <th class="border border-slate-300 p-2 text-left">Lokasi Ruas Jalan</th>
+                            <th class="border border-slate-300 p-2 text-left">Ruas Jalan</th>
                             <th class="border border-slate-300 p-2 text-left">UPT Pelaksana</th>
                             <th class="border border-slate-300 p-2 text-left">Klasifikasi AI</th>
-                            <th class="border border-slate-300 p-2 text-center">Keparahan</th>
+                            <th class="border border-slate-300 p-2 text-center">Prioritas</th>
                             <th class="border border-slate-300 p-2 text-center">Status</th>
                         </tr>
                     </thead>
-                    <tbody id="print-table-body">
-                        <!-- Dynamic printable rows -->
-                    </tbody>
+                    <tbody id="print-table-body"></tbody>
                 </table>
             </div>
-
-            <!-- BLOK PENGESAHAN TANDA TANGAN RESMI -->
-            <div class="pt-8 flex justify-between text-xs text-slate-800">
+            <div class="pt-6 flex justify-between text-xs text-slate-800">
                 <div class="text-center w-56 space-y-16">
-                    <p>Mengetahui,<br><strong>Petugas TI</strong></p>
+                    <p>Mengetahui,<br><strong class="profile-role">Petugas TI</strong></p>
                     <div>
-                        <p class="font-bold underline">Adi Wijaya, S.T.</p>
+                        <p class="font-bold underline profile-fullname">Adi Wijaya, S.T.</p>
                         <p class="text-[10px] text-slate-500">NIP. 19850412 201001 1 018</p>
                     </div>
                 </div>
-
                 <div class="text-center w-64 space-y-16">
-                    <p id="print-signature-city-date">Surabaya, 24 September 2026<br><strong>Kepala Seksi Pemeliharaan Jalan</strong></p>
+                    <p id="print-signature-city-date">Surabaya<br><strong>Kepala Seksi Pemeliharaan Jalan</strong></p>
                     <div>
                         <p class="font-bold underline">Ir. Bambang Suryono, M.T.</p>
                         <p class="text-[10px] text-slate-500">NIP. 19780915 200312 1 004</p>
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 
-    <!-- ================= MODAL: ACCOUNT SETTING ================= -->
+    <!-- MODAL: ACCOUNT SETTING -->
     <div id="account-modal" class="hidden fixed inset-0 z-[9999] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 text-slate-800">
             <div class="flex items-center justify-between border-b pb-2.5">
@@ -1011,7 +819,7 @@
                             <option>Kepala Seksi Pemeliharaan Jalan</option>
                             <option>Administrator</option>
                         </select></label>
-                    <div><span class="text-slate-500 font-semibold block">Unit Kerja</span><div class="mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-600">UPT Surabaya</div></div>
+                    <div><span class="text-slate-500 font-semibold block">Unit Kerja</span><div class="mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-600 profile-unit">UPT Surabaya</div></div>
                 </div>
                 <label class="block"><span class="text-slate-500 font-semibold">Kata Sandi Baru <span class="font-normal text-slate-400">(opsional)</span></span>
                     <input id="acc-pass" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></label>
@@ -1023,12 +831,12 @@
         </div>
     </div>
 
-    <!-- ================= MODAL: KONFIRMASI LOGOUT ================= -->
+    <!-- MODAL: KONFIRMASI LOGOUT -->
     <div id="logout-modal" class="hidden fixed inset-0 z-[9999] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 text-slate-800 text-center">
             <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-right-from-bracket"></i></div>
             <h3 class="font-black text-sm text-slate-900">Keluar dari Panel Admin?</h3>
-            <p class="text-xs text-slate-500 leading-relaxed">Sesi Anda akan diakhiri. Pastikan seluruh tindakan verifikasi sudah tersimpan.</p>
+            <p class="text-xs text-slate-500 leading-relaxed">Sesi Anda akan diakhiri.</p>
             <div class="flex gap-2.5">
                 <button onclick="closeLogoutConfirm()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition">Batal</button>
                 <button onclick="confirmLogout()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs py-2.5 rounded-xl transition shadow-md">Ya, Logout</button>
@@ -1036,23 +844,13 @@
         </div>
     </div>
 
-    <!-- ================= LAYAR SESI BERAKHIR ================= -->
-    <div id="logged-out-screen" class="hidden fixed inset-0 z-[10001] bg-slate-900 flex items-center justify-center p-6 text-center">
-        <div class="max-w-xs space-y-3">
-            <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo Pemprov Jatim" class="w-20 h-20 mx-auto" onerror="this.style.display='none'">
-            <h2 class="text-white font-black text-base">Anda telah logout</h2>
-            <p class="text-slate-400 text-xs">Sesi panel admin Dinas PU Bina Marga Jawa Timur telah berakhir.</p>
-            <button onclick="loginAgain()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition">Masuk Kembali</button>
-        </div>
-    </div>
-
-    <!-- ================= MODAL: KAMERA BUKTI LAPANGAN ================= -->
+    <!-- MODAL: KAMERA & UNGGAH BUKTI LAPANGAN -->
     <div id="evidence-modal" class="hidden fixed inset-0 z-[9999] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[94vh] overflow-y-auto p-5 space-y-3 text-slate-800">
             <div class="flex items-start justify-between border-b pb-2.5 gap-3">
                 <div>
-                    <h3 id="ev-title" class="font-black text-sm text-slate-900 flex items-center gap-2"><i id="ev-title-icon" class="fa-solid fa-camera text-blue-600"></i> <span id="ev-title-text">Ambil Bukti Lapangan</span></h3>
-                    <p id="ev-subtitle" class="text-[11px] text-slate-500 mt-1 leading-relaxed"></p>
+                    <h3 id="ev-title" class="font-black text-sm text-slate-900 flex items-center gap-2"><i id="ev-title-icon" class="fa-solid fa-camera text-blue-600"></i> <span id="ev-title-text">Unggah Bukti Lapangan</span></h3>
+                    <p id="ev-subtitle" class="text-[11px] text-slate-500 mt-1 leading-relaxed">Ambil foto kamera langsung atau unggah foto bukti pengerjaan/peninjauan UPT.</p>
                 </div>
                 <button onclick="closeEvidenceModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -1069,32 +867,31 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
-                <button id="ev-btn-start" onclick="startEvidenceCamera()" class="flex-1 min-w-[120px] bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2.5 rounded-xl transition"><i class="fa-solid fa-video mr-1"></i> Aktifkan Kamera</button>
+                <button id="ev-btn-start" onclick="startEvidenceCamera()" class="flex-1 min-w-[120px] bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2.5 rounded-xl transition"><i class="fa-solid fa-video mr-1"></i> Kamera</button>
                 <button id="ev-btn-shoot" onclick="captureEvidence()" class="hidden flex-1 min-w-[120px] bg-rose-600 hover:bg-rose-700 text-white font-black text-xs py-2.5 rounded-xl transition"><i class="fa-solid fa-circle-dot mr-1"></i> Ambil Foto</button>
                 <button id="ev-btn-retake" onclick="retakeEvidence()" class="hidden flex-1 min-w-[120px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition"><i class="fa-solid fa-rotate-left mr-1"></i> Ulangi</button>
-                <button onclick="useSampleEvidence()" class="flex-1 min-w-[120px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs py-2.5 rounded-xl transition"><i class="fa-solid fa-image mr-1"></i> Gunakan Sampel Foto PU</button>
+                <button onclick="useSampleEvidence()" class="flex-1 min-w-[120px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs py-2.5 rounded-xl transition"><i class="fa-solid fa-image mr-1"></i> Sampel Foto PU</button>
                 <label class="flex-1 min-w-[120px] bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs py-2.5 rounded-xl transition text-center cursor-pointer">
-                    <i class="fa-solid fa-upload mr-1"></i> Unggah Gambar
-                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadEvidence(this)">
+                    <i class="fa-solid fa-upload mr-1"></i> Unggah File
+                    <input type="file" accept="image/*" class="hidden" onchange="uploadEvidence(this)">
                 </label>
             </div>
 
             <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-[11px] grid grid-cols-2 gap-x-3 gap-y-1">
                 <div><span class="text-slate-400">Tiket:</span> <strong id="ev-info-ticket" class="font-mono">-</strong></div>
-                <div><span class="text-slate-400">Petugas:</span> <strong>Adi Wijaya, S.T.</strong></div>
+                <div><span class="text-slate-400">Petugas:</span> <strong class="profile-fullname">Petugas TI</strong></div>
                 <div><span class="text-slate-400">Pelaksana:</span> <strong id="ev-info-upt" class="text-blue-700">-</strong></div>
                 <div><span class="text-slate-400">GPS:</span> <strong id="ev-info-gps" class="font-mono">-</strong></div>
             </div>
-            <p class="text-[10.5px] text-slate-400 leading-relaxed"><i class="fa-solid fa-stamp mr-1"></i> Watermark resmi (petugas, tanggal WIB, GPS, ID tiket, status) otomatis ditempel pada foto.</p>
 
             <div class="flex gap-2.5 pt-1">
                 <button onclick="closeEvidenceModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition">Batal</button>
-                <button id="ev-btn-confirm" onclick="confirmEvidence()" disabled class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-2.5 rounded-xl transition shadow-md disabled:opacity-40 disabled:cursor-not-allowed"></button>
+                <button id="ev-btn-confirm" onclick="confirmEvidence()" disabled class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-2.5 rounded-xl transition shadow-md disabled:opacity-40 disabled:cursor-not-allowed">Pilih Foto Bukti Ini</button>
             </div>
         </div>
     </div>
 
-    <!-- ================= MODAL: HAPUS LAPORAN ================= -->
+    <!-- MODAL: HAPUS LAPORAN -->
     <div id="delete-ticket-modal" class="hidden fixed inset-0 z-[9999] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 text-slate-800 text-center">
             <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-trash-can"></i></div>
@@ -1112,10 +909,7 @@
         </div>
     </div>
 
-    <!-- ================= POPOVER MULTI-SELECT FILTER ================= -->
-    <div id="ms-popover" class="hidden fixed z-[9998] bg-white border border-slate-200 rounded-2xl shadow-2xl p-2.5 max-h-[70vh] overflow-y-auto select-none"></div>
-
-    <!-- ================= MODULAR JAVASCRIPT LOGIC ================= -->
+    <!-- MODULAR JAVASCRIPT LOGIC -->
     <script>
         window.ADMIN_SESSION_USER = {{ {
             'name': user.get('name', 'Administrator'),
@@ -1123,22 +917,9 @@
             'unit': user.get('unit', 'UPT PJJ Surabaya')
         } | tojson }};
     </script>
-    <!-- 1. Modul Profil, Akun & Logout -->
     <script src="{{ url_for('static', filename='js/admin/admin-auth.js') }}"></script>
-
-    <!-- 2. Modul Peta Sebaran Leaflet -->
     <script src="{{ url_for('static', filename='js/admin/admin-map.js') }}"></script>
-
-    <!-- 3. Modul Ekspor CSV & Cetak PDF -->
     <script src="{{ url_for('static', filename='js/admin/admin-export.js') }}"></script>
-
-    <!-- 4. Modul Kamera Bukti Lapangan -->
-    <script src="{{ url_for('static', filename='js/admin/admin-evidence.js') }}"></script>
-
-    <!-- 5. Modul Statistik KPI & Chart.js -->
-    <script src="{{ url_for('static', filename='js/admin/admin-stats.js') }}"></script>
-
-    <!-- 6. Modul Utama (State, Antrian, & Workflow) -->
     <script src="{{ url_for('static', filename='js/admin/admin-main.js') }}"></script>
 </body>
 </html>
