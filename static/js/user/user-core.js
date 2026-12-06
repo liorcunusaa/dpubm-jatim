@@ -189,3 +189,71 @@ function updateHeaderBg() {
 }
 window.addEventListener('scroll', updateHeaderBg, { passive: true });
 document.addEventListener('DOMContentLoaded', updateHeaderBg);
+
+let heroSlideIdx = 0;
+let heroSlideTimer = null;
+
+function renderHeroSlide() {
+  const track = $('hero-slider-track');
+  const dotsWrap = $('hero-slider-dots');
+  if (!track) return;
+  const total = track.children.length;
+  if (!total) return;
+  heroSlideIdx = ((heroSlideIdx % total) + total) % total;
+  track.style.transform = `translateX(-${heroSlideIdx * 100}%)`;
+  if (dotsWrap) {
+    dotsWrap.innerHTML = Array.from({ length: total }, (_, i) => `
+      <button type="button" onclick="goHeroSlide(${i})" aria-label="Slide ${i + 1}"
+        class="h-2 rounded-full transition-all duration-300 ${i === heroSlideIdx ? 'w-6 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'}"></button>
+    `).join('');
+  }
+}
+
+function startHeroAutoSlide() {
+  stopHeroAutoSlide();
+  heroSlideTimer = setInterval(() => {
+    heroSlideIdx += 1;
+    renderHeroSlide();
+  }, 3500);
+}
+
+function stopHeroAutoSlide() {
+  if (heroSlideTimer) {
+    clearInterval(heroSlideTimer);
+    heroSlideTimer = null;
+  }
+}
+
+function moveHeroSlide(delta) {
+  heroSlideIdx += delta;
+  renderHeroSlide();
+  startHeroAutoSlide();
+}
+
+function goHeroSlide(idx) {
+  heroSlideIdx = idx;
+  renderHeroSlide();
+  startHeroAutoSlide();
+}
+
+function initHeroSlider() {
+  const slider = $('hero-slider');
+  if (!slider) return;
+  renderHeroSlide();
+  startHeroAutoSlide();
+  slider.addEventListener('mouseenter', stopHeroAutoSlide);
+  slider.addEventListener('mouseleave', startHeroAutoSlide);
+  let touchStartX = 0;
+  slider.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    stopHeroAutoSlide();
+  }, { passive: true });
+  slider.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 40) heroSlideIdx += (dx < 0 ? 1 : -1);
+    renderHeroSlide();
+    startHeroAutoSlide();
+  }, { passive: true });
+}
+
+document.addEventListener('DOMContentLoaded', initHeroSlider);
