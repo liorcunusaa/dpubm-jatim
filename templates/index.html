@@ -25,10 +25,10 @@
       </div>
     </a>
     <nav class="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
-      <a href="#beranda" class="px-3 py-2 rounded-lg hover:bg-slate-100">Beranda</a>
-      <a href="#cara" class="px-3 py-2 rounded-lg hover:bg-slate-100">Cara Melapor</a>
-      <a href="#lapor" onclick="showTab('cek')" class="px-3 py-2 rounded-lg hover:bg-slate-100">Cek Tiket</a>
-      <a href="#faq" class="px-3 py-2 rounded-lg hover:bg-slate-100">FAQ</a>
+      <a href="#beranda" class="px-3.5 py-2 rounded-full hover:bg-slate-100 transition">Beranda</a>
+      <a href="#cara" class="px-3.5 py-2 rounded-full hover:bg-slate-100 transition">Cara Melapor</a>
+      <a href="#lapor" onclick="showTab('cek')" class="px-3.5 py-2 rounded-full hover:bg-slate-100 transition">Cek Tiket</a>
+      <a href="#faq" class="px-3.5 py-2 rounded-full hover:bg-slate-100 transition">FAQ</a>
     </nav>
   </div>
   <nav class="md:hidden nav-scroll flex gap-1.5 overflow-x-auto px-4 pb-2 text-xs font-bold text-slate-600 whitespace-nowrap">
@@ -51,8 +51,7 @@
       </div>
       <p class="text-blue-100 text-sm md:text-base leading-relaxed">Sampaikan langsung keluhan kondisi jalan rusak di wilayah Jawa Timur melalui SIPAJAR. Cukup tentukan koordinat pada peta, ambil foto bukti kerusakan, dan pantau status penanganannya kapan saja lewat nomor tiket anda.</p>
       <div class="flex flex-wrap gap-3">
-        <a href="#lapor" onclick="showTab('lapor')" class="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-extrabold text-sm px-6 py-3 rounded-xl shadow-lg transition"><i class="fa-solid fa-location-crosshairs mr-1.5"></i> Laporkan Sekarang</a>
-        <a href="#lapor" onclick="showTab('cek')" class="bg-white/10 hover:bg-white/20 border border-white/30 font-bold text-sm px-6 py-3 rounded-xl transition"><i class="fa-solid fa-magnifying-glass mr-1.5"></i> Cek Status Tiket</a>
+        <a href="#lapor" onclick="showTab('lapor')" class="inline-flex items-center justify-center whitespace-nowrap bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-extrabold text-sm px-5 py-2.5 rounded-full shadow-lg transition">Laporkan Sekarang</a>
       </div>
     </div>
     <div class="grid grid-cols-1 gap-3">
@@ -96,13 +95,13 @@
             </div>
 
             <div id="box-presisi" class="space-y-2">
-              <button onclick="locate()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-3 rounded-xl transition"><i class="fa-solid fa-crosshairs mr-1.5"></i> <span id="btn-locate-txt">Deteksi Lokasi Saya</span></button>
+              <button onclick="locate()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-3 px-6 rounded-full transition"><i class="fa-solid fa-crosshairs mr-1.5"></i> <span id="btn-locate-txt">Deteksi Lokasi Saya</span></button>
               <p class="text-[11px] text-slate-400"><i class="fa-solid fa-lock mr-1"></i> Browser akan meminta izin lokasi. Lokasi hanya dipakai untuk laporan ini.</p>
             </div>
             <div id="box-perkiraan" class="hidden space-y-2">
               <form onsubmit="searchPlace(event)" class="flex gap-2">
-                <input id="q-place" type="text" placeholder="Cari jalan / kawasan, mis. Jl. Ahmad Yani Surabaya" class="flex-1 min-w-0 px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-xl"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <input id="q-place" type="text" placeholder="Cari jalan / kawasan, mis. Jl. Ahmad Yani Surabaya" class="flex-1 min-w-0 px-4 py-2.5 border border-slate-200 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button class="bg-blue-600 hover:bg-blue-700 text-white px-5 rounded-full transition"><i class="fa-solid fa-magnifying-glass"></i></button>
               </form>
               <p class="text-[11px] text-slate-400"><i class="fa-solid fa-hand-pointer mr-1"></i> Klik peta atau geser pin biru untuk menyesuaikan titik kerusakan.</p>
             </div>
@@ -122,7 +121,7 @@
           </div>
         </div>
         <div class="flex justify-end">
-          <button id="btn-next-1" onclick="go(2)" disabled class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm px-8 py-3 rounded-xl shadow transition">Lanjut <i class="fa-solid fa-arrow-right ml-1"></i></button>
+          <button id="btn-next-1" onclick="go(2)" disabled class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm px-8 py-3 rounded-full shadow transition">Lanjut <i class="fa-solid fa-arrow-right ml-1"></i></button>
         </div>
       </div>
 
@@ -146,8 +145,8 @@
         </label>
         
         <div class="flex gap-3 pt-1">
-          <button type="button" onclick="go(1)" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-sm">Kembali</button>
-          <button class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl shadow transition">Lanjut ke Pengambilan Foto</button>
+          <button type="button" onclick="go(1)" class="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-sm transition">Kembali</button>
+          <button class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 px-6 rounded-full shadow transition">Lanjut ke Pengambilan Foto</button>
         </div>
       </form>
 
@@ -166,7 +165,7 @@
             <i class="fa-solid fa-video-slash text-3xl text-amber-400"></i>
             <p id="cam-err-msg">Kamera tidak dapat diakses.</p>
             <div class="flex gap-2 flex-wrap justify-center">
-              <button onclick="startCam()" class="bg-blue-600 hover:bg-blue-700 font-bold text-xs px-4 py-2 rounded-lg">Coba Lagi</button>
+              <button onclick="startCam()" class="bg-blue-600 hover:bg-blue-700 font-bold text-xs px-5 py-2.5 rounded-full transition">Coba Lagi</button>
             </div>
           </div>
         </div>
@@ -208,8 +207,8 @@
           <div><dt class="text-[11px] text-slate-400">Keterangan</dt><dd id="c-ket" class="text-slate-700 leading-relaxed break-words"></dd></div>
         </dl>
         <div class="flex gap-3">
-          <button id="btn-retake-4" onclick="go(3)" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm transition">Foto Ulang</button>
-          <button id="btn-submit-report" onclick="submitReport()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm py-3 rounded-xl shadow transition"><i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan</button>
+          <button id="btn-retake-4" onclick="go(3)" class="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm transition">Foto Ulang</button>
+          <button id="btn-submit-report" onclick="submitReport()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm py-3 px-6 rounded-full shadow transition"><i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan</button>
         </div>
       </div>
 
@@ -222,13 +221,13 @@
           <span class="text-[11px] text-slate-500">Nomor Laporan</span>
           <div class="flex items-center justify-center gap-2">
             <p id="ok-number" class="text-lg sm:text-xl font-extrabold text-emerald-600 font-mono break-all"></p>
-            <button id="btn-copy-number" onclick="copyNumber()" title="Salin nomor laporan" aria-label="Salin nomor laporan" class="w-8 h-8 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-600 flex items-center justify-center transition"><i class="fa-regular fa-copy"></i></button>
+            <button id="btn-copy-number" onclick="copyNumber()" title="Salin nomor laporan" aria-label="Salin nomor laporan" class="w-8 h-8 rounded-full bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-600 flex items-center justify-center transition"><i class="fa-regular fa-copy"></i></button>
           </div>
           <span class="text-[11px] text-slate-500 block pt-1">Salin nomor ini, lalu tempel di menu <b>Cek Tiket</b> untuk melacak status.</span>
         </div>
         <div class="flex flex-col sm:flex-row gap-3">
-          <button onclick="viewStatus()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl transition">Lihat Status Laporan</button>
-          <button onclick="newReport()" class="flex-1 bg-slate-100 hover:bg-slate-200 font-bold text-sm py-3 rounded-xl transition">Buat Laporan Baru</button>
+          <button onclick="viewStatus()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 px-6 rounded-full transition">Lihat Status Laporan</button>
+          <button onclick="newReport()" class="flex-1 bg-slate-100 hover:bg-slate-200 font-bold text-sm py-3 px-6 rounded-full transition">Buat Laporan Baru</button>
         </div>
       </div>
     </div>
@@ -238,8 +237,8 @@
       <div><h2 class="text-lg font-extrabold text-slate-900"><i class="fa-solid fa-magnifying-glass text-blue-600 mr-1"></i> Lacak Status Pengaduan Jalan</h2>
       <p class="text-sm text-slate-500">Masukkan nomor laporan Anda untuk mengecek perkembangan penanganan tim di lapangan.</p></div>
       <form onsubmit="lookup(event)" class="flex gap-2">
-        <input id="q-number" placeholder="Masukkan nomor laporan, contoh: #JT-20261115-00123" autocomplete="off" class="flex-1 min-w-0 px-3 py-3 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-5 rounded-xl">Cari</button>
+        <input id="q-number" placeholder="Masukkan nomor laporan, contoh: #JT-20261115-00123" autocomplete="off" class="flex-1 min-w-0 px-4 py-3 border border-slate-200 rounded-full text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-6 rounded-full transition">Cari</button>
       </form>
       <p class="text-[11px] text-slate-400 -mt-2"><i class="fa-regular fa-lightbulb mr-1"></i> Nomor laporan diawali <b>#JT-</b> diikuti tanggal dan nomor urut, contoh <span class="font-mono text-slate-500">#JT-20261115-00123</span>. Anda bisa menempelkan nomor yang disalin setelah laporan terkirim.</p>
       <div id="ticket-result"></div>
@@ -254,7 +253,7 @@
           <div id="stars" class="flex gap-1.5 text-3xl text-slate-300 mt-1"></div></div>
         <label class="block"><span class="text-xs font-bold text-slate-600">Masukan / Saran:</span>
           <textarea id="fb-text" rows="4" placeholder="Bagaimana hasil perbaikan jalan di lokasi Anda?" class="mt-1 w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea></label>
-        <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl transition">Kirim Ulasan Warga</button>
+        <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 px-6 rounded-full transition">Kirim Ulasan Warga</button>
       </form>
     </div>
   </div>

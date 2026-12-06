@@ -13,16 +13,16 @@ function updateStep4Buttons(canSubmit) {
   if (btnSubmit) {
     btnSubmit.disabled = !canSubmit;
     btnSubmit.className = canSubmit
-      ? 'flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm py-3 rounded-xl shadow transition'
-      : 'flex-1 bg-slate-200 text-slate-500 font-extrabold text-sm py-3 rounded-xl cursor-not-allowed transition';
+      ? 'flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm py-3 px-6 rounded-full shadow transition'
+      : 'flex-1 bg-slate-200 text-slate-500 font-extrabold text-sm py-3 px-6 rounded-full cursor-not-allowed transition';
     btnSubmit.innerHTML = '<i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Laporan';
   }
 
   if (btnRetake) {
     btnRetake.disabled = false;
     btnRetake.className = canSubmit
-      ? 'px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm transition'
-      : 'px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm shadow transition';
+      ? 'px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm transition'
+      : 'px-6 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm shadow transition';
   }
 }
 
@@ -269,7 +269,7 @@ function showTicket(t) {
     ? `
       <button onclick="$('repair-img').src=this.dataset.src; $('modal-repair').classList.remove('hidden');" 
               data-src="${t.evidence.selesai.img}" 
-              class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs py-2.5 rounded-xl border border-emerald-200 transition flex items-center justify-center gap-2">
+              class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs py-2.5 px-4 rounded-full border border-emerald-200 transition flex items-center justify-center gap-2">
         <i class="fa-solid fa-camera"></i>
         <span>Lihat Bukti Foto Selesai Perbaikan</span>
       </button>
