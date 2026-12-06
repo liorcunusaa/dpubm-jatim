@@ -15,34 +15,34 @@
 <body class="bg-slate-50 text-slate-800">
 
 <!-- HEADER -->
-<header class="sticky top-0 z-[1000] bg-white/95 backdrop-blur border-b border-slate-200">
+<header id="site-header" class="sticky top-0 z-[1000] bg-blue-900 text-white transition-shadow duration-200">
   <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
     <a href="#beranda" class="flex items-center gap-2.5 min-w-0">
       <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo Pemprov Jatim" class="w-10 h-10 shrink-0">
       <div class="leading-tight min-w-0">
-        <strong class="block text-[13px] text-slate-900 truncate">Pemerintah Provinsi Jawa Timur</strong>
-        <span class="block text-[11px] text-slate-500 truncate">Dinas Pekerjaan Umum Bina Marga &middot; SIPAJAR</span>
+        <strong class="block text-[13px] text-white truncate">Pemerintah Provinsi Jawa Timur</strong>
+        <span class="block text-[11px] text-blue-200 truncate">Dinas Pekerjaan Umum Bina Marga &middot; SIPAJAR</span>
       </div>
     </a>
-    <nav class="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
-      <a href="#beranda" class="px-3.5 py-2 rounded-full hover:bg-slate-100 transition">Beranda</a>
-      <a href="#cara" class="px-3.5 py-2 rounded-full hover:bg-slate-100 transition">Cara Melapor</a>
-      <a href="#lapor" onclick="showTab('cek')" class="px-3.5 py-2 rounded-full hover:bg-slate-100 transition">Cek Tiket</a>
-      <a href="#faq" class="px-3.5 py-2 rounded-full hover:bg-slate-100 transition">FAQ</a>
+    <nav class="hidden md:flex items-center gap-1 text-sm font-semibold text-blue-100">
+      <a href="#beranda" class="px-3.5 py-2 rounded-full hover:bg-white/10 hover:text-white transition">Beranda</a>
+      <a href="#cara" class="px-3.5 py-2 rounded-full hover:bg-white/10 hover:text-white transition">Cara Melapor</a>
+      <a href="#lapor" onclick="showTab('cek')" class="px-3.5 py-2 rounded-full hover:bg-white/10 hover:text-white transition">Cek Tiket</a>
+      <a href="#faq" class="px-3.5 py-2 rounded-full hover:bg-white/10 hover:text-white transition">FAQ</a>
     </nav>
   </div>
-  <nav class="md:hidden nav-scroll flex gap-1.5 overflow-x-auto px-4 pb-2 text-xs font-bold text-slate-600 whitespace-nowrap">
-    <a href="#beranda" class="px-3 py-1.5 rounded-full bg-slate-100">Beranda</a>
-    <a href="#lapor" onclick="showTab('lapor')" class="px-3 py-1.5 rounded-full bg-slate-100">Form Lapor</a>
-    <a href="#lapor" onclick="showTab('cek')" class="px-3 py-1.5 rounded-full bg-slate-100">Cek Tiket</a>
-    <a href="#cara" class="px-3 py-1.5 rounded-full bg-slate-100">Cara Melapor</a>
-    <a href="#faq" class="px-3 py-1.5 rounded-full bg-slate-100">FAQ</a>
+  <nav class="md:hidden nav-scroll flex gap-1.5 overflow-x-auto px-4 pb-2.5 text-xs font-bold text-white whitespace-nowrap">
+    <a href="#beranda" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 transition">Beranda</a>
+    <a href="#lapor" onclick="showTab('lapor')" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 transition">Form Lapor</a>
+    <a href="#lapor" onclick="showTab('cek')" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 transition">Cek Tiket</a>
+    <a href="#cara" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 transition">Cara Melapor</a>
+    <a href="#faq" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 transition">FAQ</a>
   </nav>
 </header>
 
 <!-- HERO -->
-<section id="beranda" class="relative overflow-hidden bg-gradient-to-br from-blue-900 via-blue-700 to-sky-600 text-white">
-  <div class="absolute inset-0 opacity-20" style="background:radial-gradient(circle at 80% 20%,#fff 0,transparent 45%)"></div>
+<section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-blue-900 via-blue-700 to-sky-600 text-white">
+  <div class="absolute inset-0 opacity-20" style="background:radial-gradient(circle at 80% 42%,#fff 0,transparent 42%)"></div>
   <div class="relative max-w-6xl mx-auto px-4 py-14 md:py-20 grid md:grid-cols-2 gap-10 items-center">
     <div class="space-y-5">
       <div class="space-y-2">

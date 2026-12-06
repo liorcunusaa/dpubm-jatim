@@ -182,3 +182,8 @@ function submitForm(e) {
   if (e && e.preventDefault) e.preventDefault();
   go(3);
 }
+
+window.addEventListener('scroll', () => {
+  const header = $('site-header');
+  if (header) header.classList.toggle('shadow-lg', window.scrollY > 10);
+}, { passive: true });
