@@ -12,3 +12,4 @@ img,video,canvas{max-width:100%}
 #map{z-index:0}
 details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
 details[open] .chev{transform:rotate(180deg)}
+#site-header.scrolled{background-color:rgba(30,58,138,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 10px 25px -5px rgba(15,23,42,.25)}

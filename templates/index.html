@@ -15,7 +15,7 @@
 <body class="bg-slate-50 text-slate-800">
 
 <!-- HEADER -->
-<header id="site-header" class="sticky top-0 z-[1000] bg-blue-900 text-white transition-shadow duration-200">
+<header id="site-header" class="fixed top-0 inset-x-0 z-[1000] bg-transparent text-white transition-all duration-200">
   <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
     <a href="#beranda" class="flex items-center gap-2.5 min-w-0">
       <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo Pemprov Jatim" class="w-10 h-10 shrink-0">
@@ -41,9 +41,9 @@
 </header>
 
 <!-- HERO -->
-<section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-blue-900 via-blue-700 to-sky-600 text-white">
-  <div class="absolute inset-0 opacity-20" style="background:radial-gradient(circle at 80% 42%,#fff 0,transparent 42%)"></div>
-  <div class="relative max-w-6xl mx-auto px-4 py-14 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+<section id="beranda" class="relative overflow-hidden bg-gradient-to-br from-blue-900 via-blue-700 to-sky-600 text-white">
+  <div class="absolute inset-0 opacity-20" style="background:radial-gradient(circle at 80% 25%,#fff 0,transparent 45%)"></div>
+  <div class="relative max-w-6xl mx-auto px-4 pt-36 pb-14 md:pt-36 md:pb-20 grid md:grid-cols-2 gap-10 items-center">
     <div class="space-y-5">
       <div class="space-y-2">
         <span class="block text-xs font-bold uppercase tracking-wider text-sky-200">Layanan Pengaduan Online &middot; SIPAJAR</span>

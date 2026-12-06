@@ -183,7 +183,9 @@ function submitForm(e) {
   go(3);
 }
 
-window.addEventListener('scroll', () => {
+function updateHeaderBg() {
   const header = $('site-header');
-  if (header) header.classList.toggle('shadow-lg', window.scrollY > 10);
-}, { passive: true });
+  if (header) header.classList.toggle('scrolled', window.scrollY > 10);
+}
+window.addEventListener('scroll', updateHeaderBg, { passive: true });
+document.addEventListener('DOMContentLoaded', updateHeaderBg);
