@@ -191,23 +191,48 @@ window.addEventListener('scroll', updateHeaderBg, { passive: true });
 document.addEventListener('DOMContentLoaded', updateHeaderBg);
 
 let heroSlideIdx = 0;
+let heroSlideTotal = 0;
 let heroSlideTimer = null;
+let heroResetFallback = null;
 
-function renderHeroSlide() {
+function setHeroTrackPosition(idx, animate) {
   const track = $('hero-slider-track');
   if (!track) return;
-  const total = track.children.length;
-  if (!total) return;
-  heroSlideIdx = ((heroSlideIdx % total) + total) % total;
-  track.style.transform = `translateX(-${heroSlideIdx * 100}%)`;
+  if (!animate) {
+    track.style.transition = 'none';
+    track.style.transform = `translateX(-${idx * 100}%)`;
+    void track.offsetWidth;
+    track.style.transition = '';
+  } else {
+    track.style.transition = '';
+    track.style.transform = `translateX(-${idx * 100}%)`;
+  }
+}
+
+function snapHeroLoopIfNeeded() {
+  if (heroSlideTotal > 1 && heroSlideIdx >= heroSlideTotal) {
+    heroSlideIdx = 0;
+    setHeroTrackPosition(0, false);
+  }
+}
+
+function advanceHeroSlide() {
+  if (!heroSlideTotal) return;
+  if (heroSlideIdx >= heroSlideTotal) {
+    heroSlideIdx = 0;
+    setHeroTrackPosition(0, false);
+  }
+  heroSlideIdx += 1;
+  setHeroTrackPosition(heroSlideIdx, true);
+  clearTimeout(heroResetFallback);
+  if (heroSlideIdx >= heroSlideTotal) {
+    heroResetFallback = setTimeout(snapHeroLoopIfNeeded, 560);
+  }
 }
 
 function startHeroAutoSlide() {
   stopHeroAutoSlide();
-  heroSlideTimer = setInterval(() => {
-    heroSlideIdx += 1;
-    renderHeroSlide();
-  }, 3500);
+  heroSlideTimer = setInterval(advanceHeroSlide, 3500);
 }
 
 function stopHeroAutoSlide() {
@@ -217,22 +242,20 @@ function stopHeroAutoSlide() {
   }
 }
 
-function moveHeroSlide(delta) {
-  heroSlideIdx += delta;
-  renderHeroSlide();
-  startHeroAutoSlide();
-}
-
-function goHeroSlide(idx) {
-  heroSlideIdx = idx;
-  renderHeroSlide();
-  startHeroAutoSlide();
-}
-
 function initHeroSlider() {
   const slider = $('hero-slider');
-  if (!slider) return;
-  renderHeroSlide();
+  const track = $('hero-slider-track');
+  if (!slider || !track) return;
+  heroSlideTotal = track.children.length;
+  if (heroSlideTotal > 1 && !track.dataset.loopCloned) {
+    track.appendChild(track.firstElementChild.cloneNode(true));
+    track.dataset.loopCloned = '1';
+  }
+  heroSlideIdx = 0;
+  setHeroTrackPosition(0, false);
+  track.addEventListener('transitionend', e => {
+    if (e.target === track && e.propertyName === 'transform') snapHeroLoopIfNeeded();
+  });
   startHeroAutoSlide();
   slider.addEventListener('mouseenter', stopHeroAutoSlide);
   slider.addEventListener('mouseleave', startHeroAutoSlide);
@@ -243,8 +266,7 @@ function initHeroSlider() {
   }, { passive: true });
   slider.addEventListener('touchend', e => {
     const dx = e.changedTouches[0].clientX - touchStartX;
-    if (Math.abs(dx) > 40) heroSlideIdx += (dx < 0 ? 1 : -1);
-    renderHeroSlide();
+    if (dx < -40) advanceHeroSlide();
     startHeroAutoSlide();
   }, { passive: true });
 }
