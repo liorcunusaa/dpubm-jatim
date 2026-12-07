@@ -285,7 +285,7 @@ function showTicket(t) {
         </span>
       </div>
 
-      ${t.photo ? `<div class="rounded-xl overflow-hidden border border-slate-200"><img src="${t.photo}" class="w-full object-cover max-h-56" alt="Foto kerusakan"></div>` : ''}
+      ${t.photo ? `<div class="aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 bg-black"><img src="${t.photo}" class="w-full h-full object-contain" alt="Foto kerusakan"></div>` : ''}
 
       <div class="space-y-1 text-slate-600 leading-relaxed text-[11.5px]">
         <div><span class="text-slate-400">Pelapor:</span> <b class="text-slate-800">${esc(t.nama)}</b></div>

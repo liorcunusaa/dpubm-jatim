@@ -49,13 +49,24 @@ function stopCam() {
 }
 
 function stampPhoto(src, w, h) {
-  const k = Math.min(1, 1024 / w);
+  const targetRatio = 4 / 3;
+  const srcRatio = w / h;
+  let sx = 0, sy = 0, sw = w, sh = h;
+  if (srcRatio > targetRatio) {
+    sw = Math.round(h * targetRatio);
+    sx = Math.round((w - sw) / 2);
+  } else if (srcRatio < targetRatio) {
+    sh = Math.round(w / targetRatio);
+    sy = Math.round((h - sh) / 2);
+  }
+
+  const k = Math.min(1, 1024 / sw);
   const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(w * k));
-  c.height = Math.max(1, Math.round(h * k));
+  c.width = Math.max(1, Math.round(sw * k));
+  c.height = Math.max(1, Math.round(sh * k));
   const ctx = c.getContext('2d');
 
-  ctx.drawImage(src, 0, 0, c.width, c.height);
+  ctx.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
 
   const fs = Math.max(12, Math.round(c.width / 50));
   const coordTxt = (S.lat && S.lng) ? `LAT: ${S.lat.toFixed(6)} | LONG: ${S.lng.toFixed(6)}` : 'LOKASI: MANUAL MAP';
