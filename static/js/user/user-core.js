@@ -182,10 +182,3 @@ function submitForm(e) {
   if (e && e.preventDefault) e.preventDefault();
   go(3);
 }
-
-function updateHeaderBg() {
-  const header = $('site-header');
-  if (header) header.classList.toggle('scrolled', window.scrollY > 10);
-}
-window.addEventListener('scroll', updateHeaderBg, { passive: true });
-document.addEventListener('DOMContentLoaded', updateHeaderBg);
