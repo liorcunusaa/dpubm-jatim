@@ -64,12 +64,12 @@ function setActiveNav(key, lockScroll) {
   document.querySelectorAll('.nav-link-desktop').forEach(el => {
     const on = el.dataset.nav === key;
     el.className = 'nav-link-desktop px-4 py-1.5 rounded-full transition ' +
-      (on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100');
+      (on ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-slate-100');
   });
   document.querySelectorAll('.nav-link-mobile').forEach(el => {
     const on = el.dataset.nav === key;
     el.className = 'nav-link-mobile px-3.5 py-1.5 rounded-full transition ' +
-      (on ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600');
+      (on ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600');
   });
 }
 
