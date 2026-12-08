@@ -53,10 +53,51 @@ const S = {
   rating: 0,
   rev: 0,
   ml: null,
-  submitting: false
+  submitting: false,
+  activeTab: 'lapor'
 };
 
+let navLockUntil = 0;
+
+function setActiveNav(key, lockScroll) {
+  if (lockScroll) navLockUntil = Date.now() + 700;
+  document.querySelectorAll('.nav-link-desktop').forEach(el => {
+    const on = el.dataset.nav === key;
+    el.className = 'nav-link-desktop px-4 py-1.5 rounded-full transition ' +
+      (on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100');
+  });
+  document.querySelectorAll('.nav-link-mobile').forEach(el => {
+    const on = el.dataset.nav === key;
+    el.className = 'nav-link-mobile px-3.5 py-1.5 rounded-full transition ' +
+      (on ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600');
+  });
+}
+
+function syncActiveNav() {
+  if (Date.now() < navLockUntil) return;
+  const headerEl = document.querySelector('header');
+  const offset = (headerEl ? headerEl.offsetHeight : 72) + 28;
+  const scrollPos = window.scrollY + offset;
+
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+    setActiveNav('faq', false);
+    return;
+  }
+
+  let current = 'beranda';
+  ['beranda', 'lapor', 'cara', 'faq'].forEach(id => {
+    const sec = $(id);
+    if (sec && scrollPos >= sec.offsetTop) current = id;
+  });
+
+  if (current === 'lapor') {
+    current = S.activeTab === 'cek' ? 'cek' : (S.activeTab === 'lapor' ? 'lapor' : '');
+  }
+  setActiveNav(current, false);
+}
+
 function showTab(t) {
+  S.activeTab = t;
   ['lapor', 'cek', 'evaluasi'].forEach(k => {
     const pane = $('pane-' + k);
     const tabBtn = $('tab-' + k);
@@ -73,6 +114,9 @@ function showTab(t) {
   }
   if (t !== 'lapor') {
     stopCam();
+  }
+  if (Date.now() >= navLockUntil) {
+    syncActiveNav();
   }
 }
 
@@ -182,3 +226,6 @@ function submitForm(e) {
   if (e && e.preventDefault) e.preventDefault();
   go(3);
 }
+
+window.addEventListener('scroll', syncActiveNav, { passive: true });
+document.addEventListener('DOMContentLoaded', syncActiveNav);

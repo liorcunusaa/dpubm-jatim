@@ -24,19 +24,19 @@
         <span class="block text-[11px] text-slate-500 truncate">Dinas Pekerjaan Umum Bina Marga &middot; SIPAJAR</span>
       </div>
     </a>
-    <nav class="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
-      <a href="#beranda" class="px-3 py-2 rounded-lg hover:bg-slate-100 transition">Beranda</a>
-      <a href="#lapor" onclick="showTab('cek')" class="px-3 py-2 rounded-lg hover:bg-slate-100 transition">Cek Tiket</a>
-      <a href="#cara" class="px-3 py-2 rounded-lg hover:bg-slate-100 transition">Cara Melapor</a>
-      <a href="#faq" class="px-3 py-2 rounded-lg hover:bg-slate-100 transition">FAQ</a>
+    <nav class="hidden md:flex items-center gap-1.5 text-sm font-semibold text-slate-600">
+      <a href="#beranda" data-nav="beranda" onclick="setActiveNav('beranda', true)" class="nav-link-desktop px-4 py-1.5 rounded-full bg-blue-600 text-white shadow-sm transition">Beranda</a>
+      <a href="#lapor" data-nav="cek" onclick="showTab('cek'); setActiveNav('cek', true)" class="nav-link-desktop px-4 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 transition">Cek Tiket</a>
+      <a href="#cara" data-nav="cara" onclick="setActiveNav('cara', true)" class="nav-link-desktop px-4 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 transition">Cara Melapor</a>
+      <a href="#faq" data-nav="faq" onclick="setActiveNav('faq', true)" class="nav-link-desktop px-4 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 transition">FAQ</a>
     </nav>
   </div>
   <nav class="md:hidden nav-scroll flex gap-1.5 overflow-x-auto px-4 pb-2 text-xs font-bold text-slate-600 whitespace-nowrap">
-    <a href="#beranda" class="px-3 py-1.5 rounded-full bg-slate-100">Beranda</a>
-    <a href="#lapor" onclick="showTab('lapor')" class="px-3 py-1.5 rounded-full bg-slate-100">Form Lapor</a>
-    <a href="#lapor" onclick="showTab('cek')" class="px-3 py-1.5 rounded-full bg-slate-100">Cek Tiket</a>
-    <a href="#cara" class="px-3 py-1.5 rounded-full bg-slate-100">Cara Melapor</a>
-    <a href="#faq" class="px-3 py-1.5 rounded-full bg-slate-100">FAQ</a>
+    <a href="#beranda" data-nav="beranda" onclick="setActiveNav('beranda', true)" class="nav-link-mobile px-3.5 py-1.5 rounded-full bg-blue-600 text-white shadow-sm transition">Beranda</a>
+    <a href="#lapor" data-nav="lapor" onclick="showTab('lapor'); setActiveNav('lapor', true)" class="nav-link-mobile px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 transition">Form Lapor</a>
+    <a href="#lapor" data-nav="cek" onclick="showTab('cek'); setActiveNav('cek', true)" class="nav-link-mobile px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 transition">Cek Tiket</a>
+    <a href="#cara" data-nav="cara" onclick="setActiveNav('cara', true)" class="nav-link-mobile px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 transition">Cara Melapor</a>
+    <a href="#faq" data-nav="faq" onclick="setActiveNav('faq', true)" class="nav-link-mobile px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 transition">FAQ</a>
   </nav>
 </header>
 
