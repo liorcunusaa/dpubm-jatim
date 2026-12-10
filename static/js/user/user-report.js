@@ -2,6 +2,7 @@
 // PENGIRIMAN LAPORAN, CEK TIKET & EVALUASI - PORTAL WARGA DPUBM JATIM
 // ============================================================================
 
+// 1. VALIDASI & KONTROL TOMBOL STEP 4
 function hasDetectedDamage() {
   return !!(S.ml && Array.isArray(S.ml.detections) && S.ml.detections.length > 0);
 }
@@ -26,8 +27,27 @@ function updateStep4Buttons(canSubmit) {
   }
 }
 
-function setSubmitLoading(active, stage) {
-  S.submitting = active;
+// 2. OVERLAY LOADING LAYAR PENUH (KIRIM LAPORAN)
+const SUBMIT_LOADING_STAGES = {
+  SENDING: {
+    title: 'Mengirim Laporan Anda...',
+    desc: 'Mohon tunggu sebentar, laporan Anda sedang diproses oleh sistem.',
+    done: false
+  },
+  SAVING: {
+    title: 'Mengirim Laporan Anda...',
+    desc: 'Mohon tunggu sebentar, laporan Anda sedang disimpan ke sistem.',
+    done: false
+  },
+  DONE: {
+    title: 'Laporan Berhasil Dikirim!',
+    desc: 'Menyiapkan nomor tiket laporan Anda...',
+    done: true
+  }
+};
+
+function setSubmitLoading(active, stage = SUBMIT_LOADING_STAGES.SENDING) {
+  S.submitting = !!active;
   const btnSubmit = $('btn-submit-report');
   const btnRetake = $('btn-retake-4');
   const modal = $('submit-loading-modal');
@@ -48,20 +68,43 @@ function setSubmitLoading(active, stage) {
 
   document.body.classList.toggle('overflow-hidden', !!active);
 
-  if (modal) {
-    modal.classList.toggle('hidden', !active);
-    const isDone = !!(active && stage && stage.done);
-    if (spinner) spinner.classList.toggle('hidden', isDone);
-    if (doneIcon) doneIcon.classList.toggle('hidden', !isDone);
+  if (!modal) return;
+  modal.classList.toggle('hidden', !active);
+  modal.classList.toggle('flex', !!active);
 
-    if (active && stage) {
-      if (title) title.innerText = stage.title || 'Mengirim Laporan Anda...';
-      if (desc) desc.innerText = stage.desc || 'Mohon tunggu sebentar, laporan Anda sedang diproses oleh sistem.';
-    } else if (!active) {
-      if (title) title.innerText = 'Mengirim Laporan Anda...';
-      if (desc) desc.innerText = 'Mohon tunggu sebentar, laporan Anda sedang diproses oleh sistem.';
-    }
+  const currentStage = (active && stage) ? stage : SUBMIT_LOADING_STAGES.SENDING;
+  const isDone = !!(active && currentStage.done);
+
+  if (spinner) spinner.classList.toggle('hidden', isDone);
+  if (doneIcon) {
+    doneIcon.classList.toggle('hidden', !isDone);
+    doneIcon.classList.toggle('flex', isDone);
   }
+  if (title) title.innerText = currentStage.title;
+  if (desc) desc.innerText = currentStage.desc;
+}
+
+// 3. PENGIRIMAN LAPORAN & RESET LAPORAN BARU
+function buildReportPayload(namaVal, lokasiVal, ketVal) {
+  const uptCity = (S.city || '').replace(/^(Kota|Kabupaten)\s+/i, '').trim();
+  const uptTarget = uptCity ? `UPT PJJ ${uptCity}` : 'UPT PJJ Surabaya';
+
+  return {
+    number: S.number,
+    nama: namaVal,
+    lokasi: lokasiVal,
+    keterangan: ketVal,
+    lat: S.lat,
+    lng: S.lng,
+    acc: S.acc,
+    method: S.method,
+    upt: uptTarget,
+    status: 'diterima',
+    createdAt: Date.now(),
+    photo: S.photo,
+    photoSource: S.photoSource || 'kamera',
+    ml: S.ml || { status: 'done', verified: false, overall_severity: 'Sedang', detections: [] }
+  };
 }
 
 function submitReport() {
@@ -81,37 +124,13 @@ function submitReport() {
     return;
   }
 
-  const uptCity = (S.city || '').replace(/^(Kota|Kabupaten)\s+/i, '').trim();
-  const uptTarget = uptCity ? `UPT PJJ ${uptCity}` : 'UPT PJJ Surabaya';
+  const payload = buildReportPayload(namaVal, lokasiVal, ketVal);
 
-  const payload = {
-    number: S.number,
-    nama: namaVal,
-    lokasi: lokasiVal,
-    keterangan: ketVal,
-    lat: S.lat,
-    lng: S.lng,
-    acc: S.acc,
-    method: S.method,
-    upt: uptTarget,
-    status: 'diterima',
-    createdAt: Date.now(),
-    photo: S.photo,
-    photoSource: S.photoSource || 'kamera',
-    ml: S.ml || { status: 'done', verified: false, overall_severity: 'Sedang', detections: [] }
-  };
-
-  setSubmitLoading(true, {
-    title: 'Mengirim Laporan Anda...',
-    desc: 'Mohon tunggu sebentar, laporan Anda sedang diproses oleh sistem.'
-  });
+  setSubmitLoading(true, SUBMIT_LOADING_STAGES.SENDING);
 
   const stageTimer = setTimeout(() => {
     if (S.submitting) {
-      setSubmitLoading(true, {
-        title: 'Mengirim Laporan Anda...',
-        desc: 'Mohon tunggu sebentar, laporan Anda sedang disimpan ke sistem.'
-      });
+      setSubmitLoading(true, SUBMIT_LOADING_STAGES.SAVING);
     }
   }, 1200);
 
@@ -132,11 +151,7 @@ function submitReport() {
     payload.number = finalNumber;
     S.number = finalNumber;
     if ($('ok-number')) $('ok-number').innerText = finalNumber;
-    setSubmitLoading(true, {
-      title: 'Laporan Berhasil Dikirim!',
-      desc: 'Menyiapkan nomor tiket laporan Anda...',
-      done: true
-    });
+    setSubmitLoading(true, SUBMIT_LOADING_STAGES.DONE);
     await new Promise(r => setTimeout(r, 400));
     go(5);
   })
@@ -150,6 +165,7 @@ function submitReport() {
 }
 
 function newReport() {
+  setSubmitLoading(false);
   S.number = newNumber();
   S.photo = null;
   S.lat = null;

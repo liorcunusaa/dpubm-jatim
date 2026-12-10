@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261210') }}">
 </head>
 <body class="bg-slate-50 text-slate-800">
 
@@ -302,7 +302,7 @@
 </div>
 
 <!-- FULL-SCREEN LOADING: KIRIM LAPORAN -->
-<div id="submit-loading-modal" class="hidden fixed inset-0 z-[2500] bg-white/80 backdrop-blur-md flex items-center justify-center p-6 overflow-hidden select-none">
+<div id="submit-loading-modal" class="hidden fixed inset-0 z-[2500] bg-white/80 backdrop-blur-md items-center justify-center p-6 overflow-hidden select-none">
   <!-- Soft Blue Edge Glows & Decorative Curves -->
   <div aria-hidden="true" class="pointer-events-none absolute inset-0" style="background:radial-gradient(circle at 50% 48%,rgba(255,255,255,0.96) 28%,rgba(219,234,254,0.62) 68%,rgba(147,197,253,0.72) 100%)"></div>
   <svg aria-hidden="true" class="pointer-events-none absolute -top-16 -left-16 w-72 h-72 sm:w-96 sm:h-96 text-blue-400/20" viewBox="0 0 300 300" fill="none">
@@ -353,7 +353,7 @@
     <!-- Circular Spinner / Done Indicator -->
     <div class="flex justify-center">
       <div id="submit-loading-spinner" class="w-11 h-11 rounded-full border-[4px] border-blue-100 border-t-blue-600 border-l-blue-600 animate-spin"></div>
-      <div id="submit-loading-done" class="hidden w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xl shadow-md shadow-emerald-500/30">
+      <div id="submit-loading-done" class="hidden w-11 h-11 rounded-full bg-emerald-500 text-white items-center justify-center text-xl shadow-md shadow-emerald-500/30">
         <i class="fa-solid fa-check"></i>
       </div>
     </div>
@@ -375,9 +375,9 @@
 
 <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[3000] bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-2xl max-w-[90vw] text-center"></div>
 
-<script src="{{ url_for('static', filename='js/user/user-core.js') }}"></script>
-<script src="{{ url_for('static', filename='js/user/user-map.js') }}"></script>
-<script src="{{ url_for('static', filename='js/user/user-camera.js') }}"></script>
-<script src="{{ url_for('static', filename='js/user/user-report.js') }}"></script>
+<script src="{{ url_for('static', filename='js/user/user-core.js', v='20261210') }}"></script>
+<script src="{{ url_for('static', filename='js/user/user-map.js', v='20261210') }}"></script>
+<script src="{{ url_for('static', filename='js/user/user-camera.js', v='20261210') }}"></script>
+<script src="{{ url_for('static', filename='js/user/user-report.js', v='20261210') }}"></script>
 </body>
 </html>
