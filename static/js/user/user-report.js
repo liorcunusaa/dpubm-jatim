@@ -240,48 +240,134 @@ function lookup(e) {
     });
 }
 
+function openRepairEvidenceModal(src, title) {
+  if ($('repair-img')) $('repair-img').src = src;
+  const modalTitle = document.querySelector('#modal-repair b');
+  if (modalTitle) modalTitle.innerText = title || 'Bukti Foto Perbaikan';
+  if ($('modal-repair')) $('modal-repair').classList.remove('hidden');
+}
+
 function showTicket(t) {
   const resultContainer = $('ticket-result');
   if (!resultContainer) return;
 
-  const order = ['diterima', 'diproses', 'selesai'];
-  const idx = order.indexOf(t.status);
+  const st = String(t.status || 'menunggu').trim().toLowerCase();
+  const badgeMap = {
+    menunggu: { label: 'Menunggu', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+    diterima: { label: 'Diterima', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+    diproses: { label: 'Diproses UPT', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+    selesai: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    ditolak: { label: 'Ditolak', cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+  };
+  const badge = badgeMap[st] || badgeMap.menunggu;
 
-  const steps = [
-    ['Laporan Diterima Sistem', `Nomor tiket pengaduan: ${t.number}`],
-    ['Sedang Diproses UPT', `Petugas ${t.upt || 'UPT Terkait'} menangani lokasi`],
-    ['Selesai Dikerjakan', 'Penanganan jalan telah tuntas diperbaiki']
-  ];
+  let timelineHtml = '';
+  let statusNoticeHtml = '';
 
-  const timelineHtml = steps.map((s, i) => `
-    <div class="flex items-start gap-2.5 ${i <= idx ? '' : 'opacity-40'}">
-      <div class="w-6 h-6 rounded-full ${i <= idx ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'} flex items-center justify-center shrink-0 text-[11px] font-bold mt-0.5">
-        ${i <= idx ? '<i class="fa-solid fa-check"></i>' : i + 1}
+  if (st === 'ditolak') {
+    const reason = (t.reject_reason || '').trim() || 'Laporan tidak memenuhi kriteria verifikasi petugas.';
+    statusNoticeHtml = `
+      <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-1">
+        <div class="font-bold text-rose-800 text-xs flex items-center gap-1.5">
+          <i class="fa-solid fa-ban"></i>
+          <span>Catatan Alasan Penolakan Laporan</span>
+        </div>
+        <p class="text-[11.5px] text-rose-700 leading-relaxed">${esc(reason)}</p>
+        ${t.rejected_at ? `<p class="text-[10px] text-rose-500 font-mono">Ditolak pada: ${esc(t.rejected_at)}</p>` : ''}
       </div>
-      <div>
-        <p class="font-bold text-xs text-slate-800">${s[0]}</p>
-        <p class="text-[11px] text-slate-500">${esc(s[1])}</p>
+    `;
+    timelineHtml = `
+      <div class="flex items-start gap-2.5">
+        <div class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-[11px] font-bold mt-0.5">
+          <i class="fa-solid fa-check"></i>
+        </div>
+        <div>
+          <p class="font-bold text-xs text-slate-800">Laporan Terkirim ke Sistem</p>
+          <p class="text-[11px] text-slate-500">Nomor tiket pengaduan: ${esc(t.number)}</p>
+        </div>
       </div>
-    </div>
-  `).join('');
+      <div class="flex items-start gap-2.5">
+        <div class="w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 text-[11px] font-bold mt-0.5">
+          <i class="fa-solid fa-xmark"></i>
+        </div>
+        <div>
+          <p class="font-bold text-xs text-rose-700">Laporan Ditolak Petugas</p>
+          <p class="text-[11px] text-rose-600">Pengaduan dinyatakan tidak valid saat verifikasi.</p>
+        </div>
+      </div>
+    `;
+  } else if (st === 'menunggu') {
+    statusNoticeHtml = `
+      <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-2.5 text-[11px] flex items-start gap-2 leading-relaxed">
+        <i class="fa-solid fa-clock text-amber-600 mt-0.5 shrink-0"></i>
+        <span>Laporan Anda telah masuk dan sedang menunggu verifikasi serta pembaruan status penanganan oleh petugas.</span>
+      </div>
+    `;
+    const waitSteps = [
+      ['Menunggu Verifikasi Petugas', `Nomor tiket ${t.number} sedang dalam antrean pemeriksaan`],
+      ['Laporan Diterima', 'Menunggu konfirmasi penerimaan oleh petugas'],
+      ['Sedang Diproses UPT', `Petugas ${t.upt || 'UPT Terkait'} menangani lokasi`],
+      ['Selesai Dikerjakan', 'Penanganan jalan telah tuntas diperbaiki']
+    ];
+    timelineHtml = waitSteps.map((s, i) => `
+      <div class="flex items-start gap-2.5 ${i === 0 ? '' : 'opacity-40'}">
+        <div class="w-6 h-6 rounded-full ${i === 0 ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-500'} flex items-center justify-center shrink-0 text-[11px] font-bold mt-0.5">
+          ${i === 0 ? '<i class="fa-solid fa-clock"></i>' : i + 1}
+        </div>
+        <div>
+          <p class="font-bold text-xs text-slate-800">${s[0]}</p>
+          <p class="text-[11px] text-slate-500">${esc(s[1])}</p>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    const order = ['diterima', 'diproses', 'selesai'];
+    const idx = order.indexOf(st);
+    const steps = [
+      ['Laporan Diterima', `Laporan telah diverifikasi petugas (${t.number})`],
+      ['Sedang Diproses UPT', `Petugas ${t.upt || 'UPT Terkait'} menangani lokasi`],
+      ['Selesai Dikerjakan', 'Penanganan jalan telah tuntas diperbaiki']
+    ];
+    timelineHtml = steps.map((s, i) => `
+      <div class="flex items-start gap-2.5 ${i <= idx ? '' : 'opacity-40'}">
+        <div class="w-6 h-6 rounded-full ${i <= idx ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'} flex items-center justify-center shrink-0 text-[11px] font-bold mt-0.5">
+          ${i <= idx ? '<i class="fa-solid fa-check"></i>' : i + 1}
+        </div>
+        <div>
+          <p class="font-bold text-xs text-slate-800">${s[0]}</p>
+          <p class="text-[11px] text-slate-500">${esc(s[1])}</p>
+        </div>
+      </div>
+    `).join('');
+  }
 
-  const evidenceBtn = (t.status === 'selesai' && t.evidence && t.evidence.selesai)
-    ? `
-      <button onclick="$('repair-img').src=this.dataset.src; $('modal-repair').classList.remove('hidden');" 
-              data-src="${t.evidence.selesai.img}" 
+  let evidenceBtn = '';
+  if (st === 'selesai' && t.evidence && t.evidence.selesai && t.evidence.selesai.img) {
+    evidenceBtn = `
+      <button onclick="openRepairEvidenceModal(this.dataset.src, 'Bukti Foto Selesai Perbaikan')" 
+              data-src="${esc(t.evidence.selesai.img)}" 
               class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs py-2.5 px-4 rounded-full border border-emerald-200 transition flex items-center justify-center gap-2">
         <i class="fa-solid fa-camera"></i>
         <span>Lihat Bukti Foto Selesai Perbaikan</span>
       </button>
-    `
-    : '';
+    `;
+  } else if (st === 'diproses' && t.evidence && t.evidence.diproses && t.evidence.diproses.img) {
+    evidenceBtn = `
+      <button onclick="openRepairEvidenceModal(this.dataset.src, 'Bukti Foto Penanganan UPT')" 
+              data-src="${esc(t.evidence.diproses.img)}" 
+              class="w-full bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs py-2.5 px-4 rounded-full border border-sky-200 transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-camera"></i>
+        <span>Lihat Bukti Foto Penanganan UPT</span>
+      </button>
+    `;
+  }
 
   resultContainer.innerHTML = `
     <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5 shadow-sm text-xs">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <b class="text-xs font-mono text-slate-900">${esc(t.number)}</b>
-        <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-          ${esc(t.status)}
+        <span class="${badge.cls} border text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+          ${esc(badge.label)}
         </span>
       </div>
 
@@ -298,6 +384,8 @@ function showTicket(t) {
           </a>
         ` : ''}
       </div>
+
+      ${statusNoticeHtml}
 
       <div class="space-y-3 pt-2 border-t border-slate-100">
         ${timelineHtml}

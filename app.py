@@ -116,6 +116,7 @@ def ensure_schema():
                       status VARCHAR(32) NOT NULL DEFAULT 'diterima',
                       severity VARCHAR(32) DEFAULT 'Sedang',
                       manual_severity VARCHAR(32) NULL,
+                      reject_reason TEXT NULL,
                       photo VARCHAR(255) NULL,
                       photo_source VARCHAR(32) DEFAULT 'kamera',
                       ml_detections LONGTEXT NULL,
@@ -125,13 +126,21 @@ def ensure_schema():
                       INDEX idx_created (created_at)
                     )
                 ''')
-                cursor.execute('''
-                    SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
-                    WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'tickets' AND COLUMN_NAME = 'manual_severity'
-                ''', (DB_NAME,))
-                col_check = cursor.fetchone()
-                if not col_check or col_check.get('cnt', 0) == 0:
-                    cursor.execute('ALTER TABLE tickets ADD COLUMN manual_severity VARCHAR(32) NULL')
+                for col_name, col_def in (
+                    ('manual_severity', 'VARCHAR(32) NULL'),
+                    ('reject_reason', 'TEXT NULL'),
+                ):
+                    cursor.execute('''
+                        SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+                        WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'tickets' AND COLUMN_NAME = %s
+                    ''', (DB_NAME, col_name))
+                    col_check = cursor.fetchone()
+                    if not col_check or col_check.get('cnt', 0) == 0:
+                        cursor.execute(f'ALTER TABLE tickets ADD COLUMN {col_name} {col_def}')
+                try:
+                    cursor.execute("ALTER TABLE tickets MODIFY COLUMN status VARCHAR(32) NOT NULL DEFAULT 'diterima'")
+                except Exception:
+                    pass
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS evidences (
                       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -450,6 +459,25 @@ def create_ticket():
     return jsonify({'ok': True, 'number': ticket_number}), 201
 
 
+def normalize_timestamp_ms(val):
+    if val is None:
+        return None
+    if isinstance(val, datetime):
+        return int(val.timestamp() * 1000)
+    if isinstance(val, (int, float)):
+        return int(val * 1000) if val < 10_000_000_000 else int(val)
+    if isinstance(val, str):
+        s = val.strip()
+        if s.isdigit():
+            num = int(s)
+            return num * 1000 if num < 10_000_000_000 else num
+        try:
+            return int(datetime.fromisoformat(s.replace('Z', '+00:00')).timestamp() * 1000)
+        except Exception:
+            return s
+    return None
+
+
 def _lookup_ticket_response(raw_number):
     q = (raw_number or '').strip().upper()
     if not q:
@@ -470,15 +498,49 @@ def _lookup_ticket_response(raw_number):
 
         cursor.execute('SELECT * FROM evidences WHERE ticket_number = %s', (ticket['number'],))
         ev_rows = cursor.fetchall()
+        cursor.execute('''
+            SELECT action, details, timestamp FROM audit_logs
+            WHERE (ticket_number = %s OR ticket_number = %s)
+              AND action IN (
+                'Pembaruan Status (DITERIMA)',
+                'Pembaruan Status (DIPROSES)',
+                'Pembaruan Status (SELESAI)',
+                'Penolakan Laporan',
+                'Validasi Laporan (Valid)'
+              )
+            ORDER BY id DESC
+        ''', candidates)
+        flow_rows = cursor.fetchall()
     conn.close()
 
     t = dict(ticket)
     t['lat'] = float(t['lat']) if t.get('lat') is not None else None
     t['lng'] = float(t['lng']) if t.get('lng') is not None else None
-    t['createdAt'] = t.get('created_at')
+    t['createdAt'] = normalize_timestamp_ms(t.get('created_at'))
     t['evidence'] = {}
     for ev in ev_rows:
         t['evidence'][ev['phase']] = {'img': ev['img_url'], 'at': ev['taken_at'], 'by': ev['by_officer'], 'gps': ev['gps']}
+
+    reject_row = next((row for row in flow_rows if row.get('action') == 'Penolakan Laporan'), None)
+    latest_flow_action = (flow_rows[0].get('action') or '') if flow_rows else ''
+
+    db_reason = (ticket.get('reject_reason') or '').strip()
+    audit_reason = (reject_row.get('details') if reject_row else '') or ''
+    audit_reason = re.sub(r'^Laporan ditolak:\s*', '', audit_reason.strip(), flags=re.I)
+
+    raw_status = (ticket.get('status') or '').strip().lower()
+    if raw_status == 'ditolak' or (not raw_status and (db_reason or audit_reason)):
+        effective_status = 'ditolak'
+    elif raw_status in ('diproses', 'selesai'):
+        effective_status = raw_status
+    elif latest_flow_action.startswith('Pembaruan Status'):
+        effective_status = 'diterima'
+    else:
+        effective_status = 'menunggu'
+
+    t['status'] = effective_status
+    t['reject_reason'] = (db_reason or audit_reason) if effective_status == 'ditolak' else ''
+    t['rejected_at'] = (reject_row.get('timestamp') or '') if (effective_status == 'ditolak' and reject_row) else ''
     return jsonify(t)
 
 
