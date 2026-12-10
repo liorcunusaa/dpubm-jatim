@@ -301,29 +301,66 @@
   </div>
 </div>
 
-<!-- MODAL LOADING: KIRIM LAPORAN (AESTETIK & RINGKAS) -->
-<div id="submit-loading-modal" class="hidden fixed inset-0 z-[2500] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
-  <div class="relative bg-white rounded-[28px] max-w-xs w-full shadow-2xl border border-slate-200/80 overflow-hidden">
-    <div class="h-1.5 w-full bg-gradient-to-r from-blue-600 via-emerald-500 to-teal-400"></div>
-    <div class="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-emerald-400/15 blur-2xl"></div>
-    <div class="pointer-events-none absolute -bottom-10 -left-10 w-32 h-32 rounded-full bg-blue-400/15 blur-2xl"></div>
+<!-- FULL-SCREEN LOADING: KIRIM LAPORAN -->
+<div id="submit-loading-modal" class="hidden fixed inset-0 z-[2500] bg-white/80 backdrop-blur-md flex items-center justify-center p-6 overflow-hidden select-none">
+  <!-- Soft Blue Edge Glows & Decorative Curves -->
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0" style="background:radial-gradient(circle at 50% 48%,rgba(255,255,255,0.96) 28%,rgba(219,234,254,0.62) 68%,rgba(147,197,253,0.72) 100%)"></div>
+  <svg aria-hidden="true" class="pointer-events-none absolute -top-16 -left-16 w-72 h-72 sm:w-96 sm:h-96 text-blue-400/20" viewBox="0 0 300 300" fill="none">
+    <path d="M0 0 H240 C200 135 120 205 0 235 Z" fill="currentColor"/>
+    <path d="M0 265 C155 235 235 150 275 0" stroke="#60a5fa" stroke-opacity="0.28" stroke-width="2"/>
+  </svg>
+  <svg aria-hidden="true" class="pointer-events-none absolute -bottom-16 -right-16 w-72 h-72 sm:w-96 sm:h-96 text-blue-400/25" viewBox="0 0 300 300" fill="none">
+    <path d="M300 300 H55 C95 165 175 95 300 65 Z" fill="currentColor"/>
+    <path d="M30 300 C70 140 160 65 300 30" stroke="#3b82f6" stroke-opacity="0.28" stroke-width="2"/>
+    <path d="M105 300 C135 190 200 130 300 100" stroke="#60a5fa" stroke-opacity="0.25" stroke-width="1.5"/>
+  </svg>
 
-    <div class="relative p-7 space-y-5 text-center">
-      <!-- Dual-Ring Orbital Icon -->
-      <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
-        <span class="absolute inset-1 rounded-full bg-emerald-400/20 animate-ping"></span>
-        <span class="absolute inset-0 rounded-full border-[3px] border-emerald-100 border-t-emerald-500 border-r-teal-400 animate-spin"></span>
-        <span class="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30">
-          <i id="submit-loading-icon" class="fa-solid fa-paper-plane text-lg"></i>
-        </span>
+  <div class="relative w-full max-w-md mx-auto text-center space-y-5">
+    <!-- Ilustrasi Dokumen Laporan & Pesawat Kertas -->
+    <div class="mx-auto w-56 sm:w-64">
+      <svg viewBox="0 0 260 155" fill="none" class="w-full h-auto drop-shadow-sm" aria-hidden="true">
+        <!-- Soft Cloud Backdrop -->
+        <path d="M52 126 C28 126 16 110 22 90 C26 76 40 70 52 72 C58 46 82 28 112 30 C130 16 164 18 180 42 C202 38 226 54 228 78 C244 84 248 108 232 122 C226 126 216 126 204 126 Z" fill="#dbeafe" fill-opacity="0.72"/>
+        <circle cx="38" cy="60" r="5" fill="#bfdbfe" fill-opacity="0.8"/>
+        <circle cx="212" cy="36" r="4" fill="#93c5fd" fill-opacity="0.55"/>
+
+        <!-- Floating Tilted Document Card -->
+        <g transform="rotate(-7 125 74)">
+          <rect x="84" y="26" width="80" height="96" rx="14" fill="#ffffff" stroke="#dbeafe" stroke-width="1.5"/>
+          <circle cx="124" cy="52" r="12" fill="#2563eb"/>
+          <path d="M118.5 52.2 L122.2 55.9 L129.8 48.3" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="102" y="74" width="44" height="6" rx="3" fill="#cbd5e1"/>
+          <rect x="132" y="74" width="14" height="6" rx="3" fill="#60a5fa"/>
+          <rect x="102" y="87" width="38" height="6" rx="3" fill="#cbd5e1"/>
+          <rect x="102" y="100" width="28" height="6" rx="3" fill="#e2e8f0"/>
+        </g>
+
+        <!-- Dashed Flight Trail -->
+        <path d="M68 78 C54 116 138 144 202 68" stroke="#60a5fa" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+
+        <!-- Paper Plane -->
+        <g transform="translate(182 32)">
+          <path d="M2 24 L42 6 L26 38 L18 27 Z" fill="#3b82f6"/>
+          <path d="M18 27 L42 6 L22 31 Z" fill="#1d4ed8"/>
+          <path d="M18 27 L26 38 L22 31 Z" fill="#93c5fd"/>
+        </g>
+
+        <!-- Motion Burst Lines -->
+        <path d="M232 28 L238 20 M239 36 L248 34 M236 45 L243 49" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Circular Spinner / Done Indicator -->
+    <div class="flex justify-center">
+      <div id="submit-loading-spinner" class="w-11 h-11 rounded-full border-[4px] border-blue-100 border-t-blue-600 border-l-blue-600 animate-spin"></div>
+      <div id="submit-loading-done" class="hidden w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xl shadow-md shadow-emerald-500/30">
+        <i class="fa-solid fa-check"></i>
       </div>
+    </div>
 
-      <h3 id="submit-loading-title" class="font-extrabold text-base text-slate-900 tracking-tight">Sedang Proses...</h3>
-
-      <!-- Gradient Progress Bar -->
-      <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden p-0.5">
-        <div id="submit-loading-progress" class="bg-gradient-to-r from-blue-600 via-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500" style="width:40%"></div>
-      </div>
+    <div class="space-y-1.5">
+      <h3 id="submit-loading-title" class="font-extrabold text-xl sm:text-2xl text-blue-950 tracking-tight">Mengirim Laporan Anda...</h3>
+      <p id="submit-loading-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xs sm:max-w-sm mx-auto">Mohon tunggu sebentar, laporan Anda sedang diproses oleh sistem.</p>
     </div>
   </div>
 </div>

@@ -32,33 +32,34 @@ function setSubmitLoading(active, stage) {
   const btnRetake = $('btn-retake-4');
   const modal = $('submit-loading-modal');
   const title = $('submit-loading-title');
-  const bar = $('submit-loading-progress');
-  const icon = $('submit-loading-icon');
+  const desc = $('submit-loading-desc');
+  const spinner = $('submit-loading-spinner');
+  const doneIcon = $('submit-loading-done');
 
   if (active) {
     if (btnSubmit) {
       btnSubmit.disabled = true;
-      btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Sedang Proses...';
+      btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...';
     }
     if (btnRetake) btnRetake.disabled = true;
   } else {
     updateStep4Buttons(hasDetectedDamage());
   }
 
+  document.body.classList.toggle('overflow-hidden', !!active);
+
   if (modal) {
     modal.classList.toggle('hidden', !active);
+    const isDone = !!(active && stage && stage.done);
+    if (spinner) spinner.classList.toggle('hidden', isDone);
+    if (doneIcon) doneIcon.classList.toggle('hidden', !isDone);
+
     if (active && stage) {
-      if (title) title.innerText = stage.title || 'Sedang Proses...';
-      if (bar) bar.style.width = stage.width || '40%';
-      if (icon) {
-        icon.className = stage.done
-          ? 'fa-solid fa-circle-check text-lg'
-          : 'fa-solid fa-paper-plane text-lg';
-      }
+      if (title) title.innerText = stage.title || 'Mengirim Laporan Anda...';
+      if (desc) desc.innerText = stage.desc || 'Mohon tunggu sebentar, laporan Anda sedang diproses oleh sistem.';
     } else if (!active) {
-      if (title) title.innerText = 'Sedang Proses...';
-      if (bar) bar.style.width = '40%';
-      if (icon) icon.className = 'fa-solid fa-paper-plane text-lg';
+      if (title) title.innerText = 'Mengirim Laporan Anda...';
+      if (desc) desc.innerText = 'Mohon tunggu sebentar, laporan Anda sedang diproses oleh sistem.';
     }
   }
 }
@@ -100,13 +101,19 @@ function submitReport() {
     ml: S.ml || { status: 'done', verified: false, overall_severity: 'Sedang', detections: [] }
   };
 
-  setSubmitLoading(true, { title: 'Sedang Proses...', width: '40%' });
+  setSubmitLoading(true, {
+    title: 'Mengirim Laporan Anda...',
+    desc: 'Mohon tunggu sebentar, laporan Anda sedang diproses oleh sistem.'
+  });
 
   const stageTimer = setTimeout(() => {
     if (S.submitting) {
-      setSubmitLoading(true, { title: 'Sedang Proses...', width: '80%' });
+      setSubmitLoading(true, {
+        title: 'Mengirim Laporan Anda...',
+        desc: 'Mohon tunggu sebentar, laporan Anda sedang disimpan ke sistem.'
+      });
     }
-  }, 1000);
+  }, 1200);
 
   fetch('/api/tickets', {
     method: 'POST',
@@ -125,7 +132,11 @@ function submitReport() {
     payload.number = finalNumber;
     S.number = finalNumber;
     if ($('ok-number')) $('ok-number').innerText = finalNumber;
-    setSubmitLoading(true, { title: 'Selesai!', width: '100%', done: true });
+    setSubmitLoading(true, {
+      title: 'Laporan Berhasil Dikirim!',
+      desc: 'Menyiapkan nomor tiket laporan Anda...',
+      done: true
+    });
     await new Promise(r => setTimeout(r, 400));
     go(5);
   })
