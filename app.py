@@ -116,6 +116,7 @@ def ensure_schema():
                       status VARCHAR(32) NOT NULL DEFAULT 'diterima',
                       severity VARCHAR(32) DEFAULT 'Sedang',
                       manual_severity VARCHAR(32) NULL,
+                      reject_reason TEXT NULL,
                       photo VARCHAR(255) NULL,
                       photo_source VARCHAR(32) DEFAULT 'kamera',
                       ml_detections LONGTEXT NULL,
@@ -125,13 +126,25 @@ def ensure_schema():
                       INDEX idx_created (created_at)
                     )
                 ''')
-                cursor.execute('''
-                    SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
-                    WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'tickets' AND COLUMN_NAME = 'manual_severity'
-                ''', (DB_NAME,))
-                col_check = cursor.fetchone()
-                if not col_check or col_check.get('cnt', 0) == 0:
-                    cursor.execute('ALTER TABLE tickets ADD COLUMN manual_severity VARCHAR(32) NULL')
+                for col_name, col_def in (
+                    ('manual_severity', 'VARCHAR(32) NULL'),
+                    ('reject_reason', 'TEXT NULL'),
+                ):
+                    cursor.execute('''
+                        SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+                        WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'tickets' AND COLUMN_NAME = %s
+                    ''', (DB_NAME, col_name))
+                    col_check = cursor.fetchone()
+                    if not col_check or col_check.get('cnt', 0) == 0:
+                        cursor.execute(f'ALTER TABLE tickets ADD COLUMN {col_name} {col_def}')
+                try:
+                    cursor.execute("ALTER TABLE tickets MODIFY COLUMN status VARCHAR(32) NOT NULL DEFAULT 'diterima'")
+                except Exception:
+                    pass
+                try:
+                    cursor.execute("UPDATE tickets SET status = 'ditolak' WHERE (status = '' OR status IS NULL) AND reject_reason IS NOT NULL AND reject_reason <> ''")
+                except Exception:
+                    pass
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS evidences (
                       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -403,6 +416,7 @@ def get_tickets():
     result = []
     for r in rows:
         t = dict(r)
+        t['createdAt'] = normalize_timestamp_ms(r.get('created_at'))
         t['ml'] = {
             'status': 'done',
             'verified': bool(t['ml_verified']),
@@ -472,15 +486,27 @@ def _lookup_ticket_response(raw_number):
 
         cursor.execute('SELECT * FROM evidences WHERE ticket_number = %s', (ticket['number'],))
         ev_rows = cursor.fetchall()
+        cursor.execute('''
+            SELECT details, timestamp FROM audit_logs
+            WHERE (ticket_number = %s OR ticket_number = %s) AND action = 'Penolakan Laporan'
+            ORDER BY id DESC LIMIT 1
+        ''', candidates)
+        reject_row = cursor.fetchone()
     conn.close()
 
     t = dict(ticket)
     t['lat'] = float(t['lat']) if t.get('lat') is not None else None
     t['lng'] = float(t['lng']) if t.get('lng') is not None else None
-    t['createdAt'] = t.get('created_at')
+    t['createdAt'] = normalize_timestamp_ms(t.get('created_at'))
     t['evidence'] = {}
     for ev in ev_rows:
         t['evidence'][ev['phase']] = {'img': ev['img_url'], 'at': ev['taken_at'], 'by': ev['by_officer'], 'gps': ev['gps']}
+    db_reason = (ticket.get('reject_reason') or '').strip()
+    audit_reason = (reject_row['details'] if reject_row else '').strip()
+    t['reject_reason'] = db_reason or audit_reason
+    t['rejected_at'] = reject_row['timestamp'] if reject_row else ''
+    if not t.get('status'):
+        t['status'] = 'ditolak' if t['reject_reason'] else 'diterima'
     return jsonify(t)
 
 
@@ -537,6 +563,25 @@ def get_feedback():
 # ==================== REST API STATE PANEL ADMIN =====================
 # =====================================================================
 
+def normalize_timestamp_ms(val):
+    if val is None:
+        return None
+    if isinstance(val, datetime):
+        return int(val.timestamp() * 1000)
+    if isinstance(val, (int, float)):
+        return int(val * 1000) if val < 10_000_000_000 else int(val)
+    if isinstance(val, str):
+        s = val.strip()
+        if s.isdigit():
+            num = int(s)
+            return num * 1000 if num < 10_000_000_000 else num
+        try:
+            return int(datetime.fromisoformat(s.replace('Z', '+00:00')).timestamp() * 1000)
+        except Exception:
+            return s
+    return None
+
+
 def _parse_epoch_ms(val):
     if val is None or val == '':
         return int(datetime.now().timestamp() * 1000)
@@ -591,11 +636,12 @@ def admin_state_get():
             'upt': r['upt'],
             'coords': {'lat': float(r['lat']) if r['lat'] is not None else None, 'lng': float(r['lng']) if r['lng'] is not None else None},
             'acc': r['acc'],
-            'status': r['status'],
+            'status': r['status'] or 'diterima',
+            'rejectNotes': r.get('reject_reason') or '',
             'manualSeverity': r.get('manual_severity'),
             'photo': r['photo'],
             'photoSource': r['photo_source'],
-            'createdAt': r['created_at'],
+            'createdAt': normalize_timestamp_ms(r.get('created_at')),
             'completedDate': r['completed_at'],
             'ml': {
                 'status': 'done',
@@ -631,6 +677,22 @@ def admin_state_save():
             ml_verified = 1 if t.get('ml', {}).get('verified') else 0
             manual_sev = t.get('manualSeverity') or None
             effective_sev = manual_sev or (t.get('ml') or {}).get('overall_severity') or None
+            st = (t.get('status') or 'diterima').strip().lower()
+            reject_val = (t.get('rejectNotes') or t.get('reject_reason') or '').strip() if st == 'ditolak' else None
+
+            completed_val = t.get('completedDate')
+            if completed_val:
+                if isinstance(completed_val, (int, float)):
+                    completed_val = datetime.fromtimestamp(completed_val / 1000).strftime('%Y-%m-%d %H:%M:%S')
+                elif isinstance(completed_val, str):
+                    try:
+                        completed_val = datetime.fromisoformat(completed_val.replace('Z', '+00:00')).strftime('%Y-%m-%d %H:%M:%S')
+                    except Exception:
+                        pass
+            elif st == 'selesai':
+                completed_val = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            else:
+                completed_val = None
 
             cursor.execute('''
                 UPDATE tickets SET 
@@ -639,20 +701,43 @@ def admin_state_save():
                 severity = COALESCE(%s, severity),
                 ml_verified = %s, 
                 photo = COALESCE(%s, photo),
-                completed_at = %s
+                completed_at = %s,
+                reject_reason = %s
                 WHERE number = %s
-            ''', (t.get('status'), manual_sev, effective_sev, ml_verified, photo, t.get('completedDate'), t.get('number')))
+            ''', (st, manual_sev, effective_sev, ml_verified, photo, completed_val, reject_val, t.get('number')))
 
             for phase, ev in (t.get('evidence') or {}).items():
                 if isinstance(ev, dict) and ev.get('img'):
-                    img_path = image_store(ev['img'], 'evidence')
+                    img_path = image_store(ev['img'], 'evidence') or ev['img']
                     cursor.execute('SELECT id FROM evidences WHERE ticket_number = %s AND phase = %s', (t['number'], phase))
                     exists = cursor.fetchone()
-                    if not exists:
+                    taken_at = _parse_epoch_ms(ev.get('at'))
+                    officer = ev.get('by') or session.get('name', 'Petugas')
+                    gps_val = _format_gps(ev.get('gps'))
+                    if exists:
+                        cursor.execute('''
+                            UPDATE evidences SET img_url = %s, taken_at = %s, by_officer = %s, gps = %s
+                            WHERE id = %s
+                        ''', (img_path, taken_at, officer, gps_val, exists['id']))
+                    else:
                         cursor.execute('''
                             INSERT INTO evidences (ticket_number, phase, img_url, taken_at, by_officer, gps)
                             VALUES (%s, %s, %s, %s, %s, %s)
-                        ''', (t['number'], phase, img_path, _parse_epoch_ms(ev.get('at')), ev.get('by') or session.get('name'), _format_gps(ev.get('gps'))))
+                        ''', (t['number'], phase, img_path, taken_at, officer, gps_val))
+
+        for a in state.get('auditLogs', []):
+            if isinstance(a, dict) and a.get('action'):
+                cursor.execute(
+                    'SELECT id FROM audit_logs WHERE ticket_number = %s AND action = %s AND details = %s',
+                    (a.get('ticket', '-'), a.get('action'), a.get('details', ''))
+                )
+                if not cursor.fetchone():
+                    wib_str = a.get('timestamp') or datetime.now().strftime('%Y-%m-%d %H:%M:%S WIB')
+                    now_ms = int(datetime.now().timestamp() * 1000)
+                    cursor.execute('''
+                        INSERT INTO audit_logs (action, actor, ticket_number, details, badge_type, timestamp, created_at)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ''', (a.get('action'), a.get('actor', session.get('name', 'Petugas')), a.get('ticket', '-'), a.get('details', ''), a.get('type', 'blue'), wib_str, now_ms))
     conn.close()
     return jsonify({'ok': True})
 

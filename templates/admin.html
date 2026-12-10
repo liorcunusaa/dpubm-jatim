@@ -237,45 +237,45 @@
             <!-- WORKSPACE CONTENT AREA -->
             <main class="flex-1 h-full max-h-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col min-h-0 min-w-0">
 
-                <!-- ============ SCREEN 1: STATISTIK & KPI (4 CARD KPI DENGAN GAYA UI CARD ANTREAN) ============ -->
+                <!-- ============ SCREEN 1: STATISTIK & KPI (4 CARD KPI INTERAKTIF) ============ -->
                 <div id="admin-screen-stats" class="flex-1 h-full min-h-0 flex flex-col overflow-y-auto p-4 sm:p-5 bg-slate-50 space-y-4">
                     
-                    <!-- 4 Kartu KPI Utama: Total Laporan, Laporan Ditolak, Laporan Selesai, Tingkat Kepuasan -->
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 shrink-0">
+                    <!-- 4 Kartu KPI Utama Interaktif (Klik untuk Menyaring Tabel Antrean) -->
+                    <div id="kpi-cards-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 shrink-0">
                         <!-- 1. Total Laporan Masuk -->
-                        <div class="bg-white border border-blue-100 rounded-2xl p-3 shadow-sm hover:border-blue-300 transition">
+                        <div id="kpi-card-all" onclick="filterStatsByKpi('all')" class="cursor-pointer bg-white border-2 border-blue-500 ring-2 ring-blue-100 rounded-2xl p-3 shadow-sm hover:border-blue-500 transition">
                             <span class="text-[10.5px] text-blue-600 font-bold flex items-center gap-1.5">
                                 <i class="fa-solid fa-folder-open text-blue-500"></i> Total Laporan Masuk
                             </span>
                             <p id="kpi-total-tickets" class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">0</p>
-                            <span class="text-[9.5px] text-slate-400 block truncate">Seluruh aduan diterima</span>
+                            <span class="text-[9.5px] text-slate-400 block truncate">Klik untuk tampilkan semua</span>
                         </div>
 
                         <!-- 2. Laporan Ditolak -->
-                        <div class="bg-white border border-rose-200 rounded-2xl p-3 shadow-sm hover:border-rose-400 transition">
+                        <div id="kpi-card-ditolak" onclick="filterStatsByKpi('ditolak')" class="cursor-pointer bg-white border border-rose-200 rounded-2xl p-3 shadow-sm hover:border-rose-500 transition">
                             <span class="text-[10.5px] text-rose-700 font-bold flex items-center gap-1.5">
                                 <i class="fa-solid fa-ban text-rose-600"></i> Laporan Ditolak
                             </span>
                             <p id="kpi-ditolak-tickets" class="text-xl sm:text-2xl font-black text-rose-800 mt-0.5">0</p>
-                            <span class="text-[9.5px] text-rose-600/80 block truncate">Tidak valid / di luar kewenangan</span>
+                            <span class="text-[9.5px] text-rose-600/80 block truncate">Klik untuk saring tiket ditolak</span>
                         </div>
 
                         <!-- 3. Laporan Selesai -->
-                        <div class="bg-white border border-emerald-100 rounded-2xl p-3 shadow-sm hover:border-emerald-300 transition">
+                        <div id="kpi-card-selesai" onclick="filterStatsByKpi('selesai')" class="cursor-pointer bg-white border border-emerald-100 rounded-2xl p-3 shadow-sm hover:border-emerald-500 transition">
                             <span class="text-[10.5px] text-emerald-600 font-bold flex items-center gap-1.5">
                                 <i class="fa-solid fa-circle-check text-emerald-500"></i> Laporan Selesai
                             </span>
                             <p id="kpi-selesai-tickets" class="text-xl sm:text-2xl font-black text-emerald-800 mt-0.5">0</p>
-                            <span class="text-[9.5px] text-emerald-600/80 block truncate">100% tuntas diperbaiki</span>
+                            <span class="text-[9.5px] text-emerald-600/80 block truncate">Klik untuk saring tiket selesai</span>
                         </div>
 
                         <!-- 4. Tingkat Kepuasan -->
-                        <div class="bg-white border border-amber-100 rounded-2xl p-3 shadow-sm hover:border-amber-300 transition">
+                        <div id="kpi-card-rating" onclick="switchAdminTab('feedback')" class="cursor-pointer bg-white border border-amber-100 rounded-2xl p-3 shadow-sm hover:border-amber-500 transition">
                             <span class="text-[10.5px] text-amber-600 font-bold flex items-center gap-1.5">
                                 <i class="fa-solid fa-thumbs-up text-amber-500"></i> Tingkat Kepuasan
                             </span>
                             <p id="kpi-avg-rating" class="text-xl sm:text-2xl font-black text-amber-600 mt-0.5">4.8/5</p>
-                            <span class="text-[9.5px] text-amber-600/80 block truncate">Dari evaluasi masyarakat</span>
+                            <span class="text-[9.5px] text-amber-600/80 block truncate">Klik untuk lihat ulasan warga</span>
                         </div>
                     </div>
 
@@ -392,18 +392,42 @@
                         </div>
                     </div>
 
-                    <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap border-b border-slate-200 shrink-0">
-                        <div class="relative w-full sm:w-auto">
-                            <input id="admin-filter-search" oninput="renderAdminList()" type="text" placeholder="Cari tiket / pelapor / jalan..." class="w-full sm:w-64 text-xs border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 text-xs"></i>
+                    <!-- Toolbar Filter Lengkap -->
+                    <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap border-b border-slate-200 shrink-0 bg-white">
+                        <div class="flex items-center gap-2 flex-wrap flex-1">
+                            <!-- Pencarian Teks -->
+                            <div class="relative w-full sm:w-56">
+                                <input id="admin-filter-search" oninput="adminPage=1; renderAdminList();" type="text" placeholder="Cari tiket / pelapor / lokasi..." class="w-full text-xs border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 bg-white shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 text-xs"></i>
+                            </div>
+
+                            <!-- Filter Status -->
+                            <select id="admin-filter-status" onchange="adminPage=1; renderAdminList();" class="text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white text-slate-700 focus:ring-2 focus:ring-blue-500">
+                                <option value="">Semua Status</option>
+                                <option value="menunggu_validasi">Menunggu Validasi</option>
+                                <option value="diterima">Diterima (Valid)</option>
+                                <option value="diproses">Diproses UPT</option>
+                                <option value="selesai">Selesai</option>
+                                <option value="ditolak">Ditolak</option>
+                            </select>
+
+                            <!-- Filter Tingkat Keparahan -->
+                            <select id="admin-filter-priority" onchange="adminPage=1; renderAdminList();" class="text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white text-slate-700 focus:ring-2 focus:ring-blue-500">
+                                <option value="">Semua Keparahan</option>
+                                <option value="Berat">Kerusakan Berat</option>
+                                <option value="Sedang">Kerusakan Sedang</option>
+                                <option value="Ringan">Kerusakan Ringan</option>
+                            </select>
                         </div>
+
                         <div class="flex items-center gap-2">
-                            <button onclick="filterDashboardQuick('all')" class="text-xs font-semibold px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl border border-slate-200 text-slate-700 transition">
-                                Reset Filter
+                            <button type="button" onclick="resetAdminQueueFilters()" class="text-xs font-bold px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl border border-slate-200 text-slate-700 transition flex items-center gap-1">
+                                <i class="fa-solid fa-rotate-left text-[10px]"></i> Reset
                             </button>
-                            <select id="admin-filter-sort" onchange="renderAdminList()" class="text-xs font-bold border border-blue-300 bg-blue-50 text-blue-900 rounded-xl px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                            <select id="admin-filter-sort" onchange="adminPage=1; renderAdminList();" class="text-xs font-bold border border-blue-300 bg-blue-50 text-blue-900 rounded-xl px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500 shadow-xs">
                                 <option value="newest">🕒 Terbaru Masuk</option>
                                 <option value="oldest">🕓 Terlama Masuk</option>
+                                <option value="severity">⚡ Prioritas Tertinggi</option>
                             </select>
                         </div>
                     </div>

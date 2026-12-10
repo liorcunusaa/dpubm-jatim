@@ -108,6 +108,7 @@ async function loadStorage() {
                     t.status = local.status;
                 }
                 if (local.isValid !== undefined) t.isValid = local.isValid;
+                if (local.rejectNotes) t.rejectNotes = local.rejectNotes;
                 if (local.severitySaved !== undefined) t.severitySaved = local.severitySaved;
                 if (local.manualSeverity && !t.manualSeverity) t.manualSeverity = local.manualSeverity;
                 if (local.evidence) {
@@ -337,7 +338,7 @@ function updateDashboardMetrics() {
     const selesai = allTickets.filter(t => t.status === 'selesai').length;
     
     // Status menunggu validasi: belum pernah dinyatakan valid atau ditolak oleh admin
-    const pendingValidasi = allTickets.filter(t => t.isValid !== true && t.status !== 'ditolak').length;
+    const pendingValidasi = allTickets.filter(t => t.isValid !== true && t.status !== 'ditolak' && t.status !== 'diproses' && t.status !== 'selesai').length;
     
     // Laporan aktif yang sedang diproses di UPT
     const diprosesUpt = allTickets.filter(t => t.status === 'diproses').length;
@@ -366,31 +367,104 @@ function updateDashboardMetrics() {
     if (document.getElementById('sidebar-badge-pending')) document.getElementById('sidebar-badge-pending').innerText = belumSelesai;
 }
 
-// Filter Cepat Berdasarkan Status Penanganan
-function filterDashboardQuick(type) {
-    const searchEl = document.getElementById('admin-filter-search');
-    if (searchEl) searchEl.value = '';
+// ============================================================================
+// INTERAKSI KLIK PADA CARD KPI (LAYAR STATISTIK & KPI)
+// ============================================================================
 
-    if (type === 'all') {
-        renderAdminList();
-        showToast('Menampilkan semua antrian laporan');
-    } else if (type === 'pending') {
-        const list = allTickets.filter(t => t.isValid !== true && t.status !== 'ditolak');
-        renderAdminListWithData(list);
-        showToast('Menampilkan antrian yang menunggu validasi');
-    } else if (type === 'diproses') {
-        const list = allTickets.filter(t => t.status === 'diproses');
-        renderAdminListWithData(list);
-        showToast('Menampilkan antrian yang diproses UPT');
+function filterStatsByKpi(mode) {
+    const statusSel = document.getElementById('stats-filter-status');
+    const prioSel = document.getElementById('stats-filter-priority');
+    const searchInp = document.getElementById('stats-filter-search');
+
+    if (prioSel) prioSel.value = '';
+    if (searchInp) searchInp.value = '';
+
+    if (statusSel) {
+        statusSel.value = (mode === 'all') ? '' : mode;
     }
+
+    // Perbarui highlight visual pada kartu KPI yang aktif
+    const cards = {
+        all: { id: 'kpi-card-all', active: 'border-2 border-blue-500 ring-2 ring-blue-100', idle: 'border border-blue-100' },
+        ditolak: { id: 'kpi-card-ditolak', active: 'border-2 border-rose-500 ring-2 ring-rose-100', idle: 'border border-rose-200' },
+        selesai: { id: 'kpi-card-selesai', active: 'border-2 border-emerald-500 ring-2 ring-emerald-100', idle: 'border border-emerald-100' }
+    };
+
+    Object.keys(cards).forEach(key => {
+        const el = document.getElementById(cards[key].id);
+        if (!el) return;
+        const base = 'cursor-pointer bg-white rounded-2xl p-3 shadow-sm transition ';
+        el.className = base + (key === mode ? cards[key].active : cards[key].idle);
+    });
+
+    statsPage = 1;
+    renderStatsQueueTable();
+
+    const labelMap = {
+        all: 'Menampilkan seluruh laporan masuk',
+        ditolak: 'Menampilkan laporan berstatus Ditolak',
+        selesai: 'Menampilkan laporan berstatus Selesai'
+    };
+    showToast(labelMap[mode] || 'Filter diterapkan');
+
+    const tbody = document.getElementById('stats-table-body');
+    if (tbody) tbody.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-// Filter Cepat Berdasarkan Tingkat Kerusakan
-function filterBySeverity(sev) {
+// ============================================================================
+// FILTER LENGKAP & KARTU CEPAT PADA TAB ANTRIAN & LAPORAN
+// ============================================================================
+
+function resetAdminQueueFilters() {
+    if (document.getElementById('admin-filter-search')) document.getElementById('admin-filter-search').value = '';
+    if (document.getElementById('admin-filter-status')) document.getElementById('admin-filter-status').value = '';
+    if (document.getElementById('admin-filter-priority')) document.getElementById('admin-filter-priority').value = '';
+    if (document.getElementById('admin-filter-sort')) document.getElementById('admin-filter-sort').value = 'newest';
+    adminPage = 1;
+    renderAdminList();
+    showToast('Filter antrian direset');
+}
+
+function filterDashboardQuick(type) {
+    const statusSel = document.getElementById('admin-filter-status');
+    const prioSel = document.getElementById('admin-filter-priority');
     const searchEl = document.getElementById('admin-filter-search');
+
     if (searchEl) searchEl.value = '';
-    const list = allTickets.filter(t => ticketOverallSeverity(t) === sev);
-    renderAdminListWithData(list);
+    if (prioSel) prioSel.value = '';
+
+    if (type === 'all') {
+        if (statusSel) statusSel.value = '';
+        showToast('Menampilkan semua antrian laporan');
+    } else if (type === 'pending') {
+        if (statusSel) statusSel.value = 'menunggu_validasi';
+        showToast('Menampilkan antrian yang menunggu validasi');
+    } else if (type === 'diproses') {
+        if (statusSel) statusSel.value = 'diproses';
+        showToast('Menampilkan antrian yang diproses UPT');
+    } else if (type === 'selesai') {
+        if (statusSel) statusSel.value = 'selesai';
+        showToast('Menampilkan antrian yang sudah selesai');
+    } else if (type === 'ditolak') {
+        if (statusSel) statusSel.value = 'ditolak';
+        showToast('Menampilkan antrian yang ditolak');
+    }
+
+    adminPage = 1;
+    renderAdminList();
+}
+
+function filterBySeverity(sev) {
+    const statusSel = document.getElementById('admin-filter-status');
+    const prioSel = document.getElementById('admin-filter-priority');
+    const searchEl = document.getElementById('admin-filter-search');
+
+    if (searchEl) searchEl.value = '';
+    if (statusSel) statusSel.value = '';
+    if (prioSel) prioSel.value = sev;
+
+    adminPage = 1;
+    renderAdminList();
     showToast(`Menampilkan antrian kerusakan ${sev}`);
 }
 
@@ -489,10 +563,25 @@ function renderStatsQueueTable() {
 
 function renderAdminList() {
     const search = (document.getElementById('admin-filter-search')?.value || '').trim().toLowerCase();
+    const statusFilter = document.getElementById('admin-filter-status')?.value || '';
+    const priorityFilter = document.getElementById('admin-filter-priority')?.value || '';
     const sortMode = document.getElementById('admin-filter-sort')?.value || 'newest';
 
     let list = [...allTickets];
 
+    // 1. Filter Status
+    if (statusFilter === 'menunggu_validasi') {
+        list = list.filter(t => t.isValid !== true && t.status !== 'ditolak' && t.status !== 'diproses' && t.status !== 'selesai');
+    } else if (statusFilter) {
+        list = list.filter(t => t.status === statusFilter);
+    }
+
+    // 2. Filter Tingkat Keparahan
+    if (priorityFilter) {
+        list = list.filter(t => ticketOverallSeverity(t) === priorityFilter);
+    }
+
+    // 3. Filter Pencarian Teks
     if (search) {
         list = list.filter(t => {
             const text = (t.number + ' ' + t.nama + ' ' + t.kabupaten + ' ' + t.keterangan + ' ' + (t.upt || '')).toLowerCase();
@@ -500,8 +589,11 @@ function renderAdminList() {
         });
     }
 
+    // 4. Pengurutan
     if (sortMode === 'oldest') {
         list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    } else if (sortMode === 'severity') {
+        list.sort((a, b) => (SEVERITY_RANK[ticketOverallSeverity(b)] || 0) - (SEVERITY_RANK[ticketOverallSeverity(a)] || 0));
     } else {
         list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
