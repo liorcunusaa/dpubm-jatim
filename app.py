@@ -479,11 +479,12 @@ def normalize_timestamp_ms(val):
 
 
 def _lookup_ticket_response(raw_number):
-    q = (raw_number or '').strip().upper()
-    if not q:
+    clean_num = (raw_number or '').strip()
+    if not clean_num:
         return jsonify({'error': 'Nomor tiket wajib diisi'}), 400
 
-    candidates = (q, q[1:]) if q.startswith('#') else (f'#{q}', q)
+    alt_num = clean_num[1:] if clean_num.startswith('#') else f'#{clean_num}'
+    candidates = (clean_num, alt_num)
 
     conn = get_db()
     with conn.cursor() as cursor:
@@ -496,51 +497,40 @@ def _lookup_ticket_response(raw_number):
             conn.close()
             return jsonify({'error': 'Tiket tidak ditemukan'}), 404
 
-        cursor.execute('SELECT * FROM evidences WHERE ticket_number = %s', (ticket['number'],))
+        ticket_num = ticket['number']
+        cursor.execute('SELECT * FROM evidences WHERE ticket_number = %s', (ticket_num,))
         ev_rows = cursor.fetchall()
+
         cursor.execute('''
-            SELECT action, details, timestamp FROM audit_logs
-            WHERE (ticket_number = %s OR ticket_number = %s)
-              AND action IN (
-                'Pembaruan Status (DITERIMA)',
-                'Pembaruan Status (DIPROSES)',
-                'Pembaruan Status (SELESAI)',
-                'Penolakan Laporan',
-                'Validasi Laporan (Valid)'
-              )
-            ORDER BY id DESC
+            SELECT details, timestamp FROM audit_logs
+            WHERE (ticket_number = %s OR ticket_number = %s) AND action = 'Penolakan Laporan'
+            ORDER BY id DESC LIMIT 1
         ''', candidates)
-        flow_rows = cursor.fetchall()
+        reject_row = cursor.fetchone()
     conn.close()
 
     t = dict(ticket)
     t['lat'] = float(t['lat']) if t.get('lat') is not None else None
     t['lng'] = float(t['lng']) if t.get('lng') is not None else None
-    t['createdAt'] = normalize_timestamp_ms(t.get('created_at'))
+    t['createdAt'] = normalize_timestamp_ms(ticket.get('created_at'))
+
     t['evidence'] = {}
     for ev in ev_rows:
-        t['evidence'][ev['phase']] = {'img': ev['img_url'], 'at': ev['taken_at'], 'by': ev['by_officer'], 'gps': ev['gps']}
-
-    reject_row = next((row for row in flow_rows if row.get('action') == 'Penolakan Laporan'), None)
-    latest_flow_action = (flow_rows[0].get('action') or '') if flow_rows else ''
+        t['evidence'][ev['phase']] = {
+            'img': ev['img_url'],
+            'at': ev['taken_at'],
+            'by': ev['by_officer'],
+            'gps': ev['gps']
+        }
 
     db_reason = (ticket.get('reject_reason') or '').strip()
-    audit_reason = (reject_row.get('details') if reject_row else '') or ''
-    audit_reason = re.sub(r'^Laporan ditolak:\s*', '', audit_reason.strip(), flags=re.I)
+    audit_reason = (reject_row['details'] if reject_row else '').strip()
+    t['reject_reason'] = db_reason or audit_reason
+    t['rejected_at'] = reject_row['timestamp'] if reject_row else ''
 
-    raw_status = (ticket.get('status') or '').strip().lower()
-    if raw_status == 'ditolak' or (not raw_status and (db_reason or audit_reason)):
-        effective_status = 'ditolak'
-    elif raw_status in ('diproses', 'selesai'):
-        effective_status = raw_status
-    elif latest_flow_action.startswith('Pembaruan Status'):
-        effective_status = 'diterima'
-    else:
-        effective_status = 'menunggu'
+    if not t.get('status'):
+        t['status'] = 'ditolak' if t['reject_reason'] else 'diterima'
 
-    t['status'] = effective_status
-    t['reject_reason'] = (db_reason or audit_reason) if effective_status == 'ditolak' else ''
-    t['rejected_at'] = (reject_row.get('timestamp') or '') if (effective_status == 'ditolak' and reject_row) else ''
     return jsonify(t)
 
 
@@ -549,7 +539,7 @@ def ticket_lookup_query():
     return _lookup_ticket_response(request.args.get('number', ''))
 
 
-@app.get('/api/tickets/<number>')
+@app.get('/api/tickets/<path:number>')
 def ticket_lookup(number):
     return _lookup_ticket_response(number)
 
